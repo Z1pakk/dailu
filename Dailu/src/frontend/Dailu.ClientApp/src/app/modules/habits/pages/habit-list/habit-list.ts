@@ -14,9 +14,6 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { Button } from 'primeng/button';
-import { IconField } from 'primeng/iconfield';
-import { InputIcon } from 'primeng/inputicon';
-import { InputText } from 'primeng/inputtext';
 import { SelectButton } from 'primeng/selectbutton';
 import { Tooltip } from 'primeng/tooltip';
 import { HabitFetchHabits } from '@habits/state/habit.action';
@@ -45,6 +42,7 @@ import { localDay } from '@shared/lib/date/local-day';
 import { CoachButton } from '@shared/ui/coach-button/coach-button';
 import { HabitDrawer } from '@habits/ui/habit-drawer/habit-drawer';
 import { StreakChip } from '@habits/ui/streak-chip/streak-chip';
+import { GlobalSearch } from '@search/ui/global-search/global-search';
 import { HabitRow, HabitRowView } from '@habits/pages/habit-list/ui/habit-row/habit-row';
 
 /** Which habit the drawer edits; `habit: null` creates a new one. */
@@ -64,10 +62,8 @@ function sortByTimeOfDay(habits: readonly HabitModel[]): HabitModel[] {
   imports: [
     FormsModule,
     Button,
-    IconField,
-    InputIcon,
-    InputText,
     SelectButton,
+    GlobalSearch,
     Tooltip,
     CoachButton,
     HabitDrawer,

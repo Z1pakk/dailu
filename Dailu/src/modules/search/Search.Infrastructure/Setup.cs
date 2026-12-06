@@ -7,13 +7,17 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OllamaSharp;
 using OpenAI;
+using Search.Api;
 using Search.Application;
 using Search.Application.Ai;
 using Search.Application.Persistence;
+using Search.DataTransfer;
 using Search.Infrastructure.Ai;
 using Search.Infrastructure.Database;
+using Search.Infrastructure.Database.Repositories;
 using Search.Infrastructure.Options;
 using Search.Infrastructure.Pipeline;
+using Search.Integrations;
 using SharedInfrastructure.CQRS;
 using SharedInfrastructure.Endpoint;
 using SharedInfrastructure.Event;
@@ -37,18 +41,20 @@ public static class Setup
 
         services.AddValidatorsFromAssemblyContaining<ISearchApplicationRoot>();
 
-        // services.AddEndpoints(assemblies: HabitUserApiRoot.Assembly);
-
         services.AddHandlerAssembly<ISearchApplicationRoot>();
 
         services.AddIntegrationEventSubscription<ISearchApplicationRoot>("search");
 
         services.AddAiClients();
 
-        services.AddSearchServices();
-
         services.AddSingleton<IEmbeddingTextFormatter, NomicEmbeddingTextFormatter>();
         services.AddSingleton<IAiModelOptions, AiModelOptions>();
+
+        services.AddEndpoints(assemblies: SearchApiRoot.Assembly);
+
+        services.AddSearchServices();
+        services.AddSearchIntegrations();
+        services.AddSearchTransferServices();
 
         return services;
     }
@@ -74,6 +80,8 @@ public static class Setup
                 )
                 .UseSnakeCaseNamingConvention()
         );
+
+        services.AddScoped<ISearchRepository, SearchRepository>();
     }
 
     private static void AddAiClients(this IServiceCollection services)

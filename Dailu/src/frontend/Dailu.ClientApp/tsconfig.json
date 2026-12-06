@@ -32,7 +32,8 @@
       "@tags/*": ["./src/app/modules/tags/*"],
       "@habit-entries/*": ["./src/app/modules/habit-entries/*"],
       "@user-profile/*": ["./src/app/modules/user-profile/*"],
-      "@integrations/*": ["./src/app/modules/integrations/*"]
+      "@integrations/*": ["./src/app/modules/integrations/*"],
+      "@search/*": ["./src/app/modules/search/*"]
     }
   },
   "angularCompilerOptions": {

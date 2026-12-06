@@ -3,6 +3,7 @@
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
+    <PackageReference Include="Pgvector" />
     <PackageReference Include="StrictId" />
   </ItemGroup>
   <ItemGroup>

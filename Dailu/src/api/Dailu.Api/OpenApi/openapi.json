@@ -673,6 +673,62 @@
         }
       }
     },
+    "/api/search": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "description": "Search the current user's habits, tags, and entry notes by text and by meaning.",
+        "operationId": "Search",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/SearchEntityType"
+              }
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -2248,6 +2304,84 @@
           }
         }
       },
+      "SearchEntityType": {
+        "type": "integer"
+      },
+      "SearchResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchResponseItem"
+            }
+          }
+        }
+      },
+      "SearchResponseItem": {
+        "required": [
+          "entityType",
+          "entityId",
+          "habitId",
+          "habitName",
+          "displayText",
+          "occurredAtUtc",
+          "match",
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "entityType": {
+            "$ref": "#/components/schemas/SearchEntityType"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "habitId": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Id"
+              }
+            ]
+          },
+          "habitName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "displayText": {
+            "type": "string"
+          },
+          "occurredAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "match": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "StravaActivityType": {
         "type": "integer"
       },
@@ -2645,6 +2779,9 @@
     },
     {
       "name": "Tag"
+    },
+    {
+      "name": "Search"
     },
     {
       "name": "Identity"

@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\shared\SharedKernel\SharedKernel.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Pgvector" />
+  </ItemGroup>
 </Project>

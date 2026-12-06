@@ -5,14 +5,8 @@
   </div>
 
   <div class="dash-actions">
-    <!-- Search and notifications have no backend yet: placeholders. -->
-    <span class="dash-search" pTooltip="Coming soon" tooltipPosition="bottom">
-      <p-iconfield>
-        <p-inputicon styleClass="pi pi-search" />
-        <input pInputText type="search" placeholder="Search habits, entries…" aria-label="Search" [disabled]="true" />
-      </p-iconfield>
-      <kbd class="dl-mono-sm dash-kbd">⌘K</kbd>
-    </span>
+    <app-global-search />
+    <!-- Notifications have no backend yet: placeholder. -->
     <app-streak-chip />
     <span pTooltip="Coming soon" tooltipPosition="bottom">
       <p-button icon="pi pi-bell" [rounded]="true" [outlined]="true" severity="secondary"
