@@ -1,4 +1,5 @@
-﻿using Search.Domain.Enums;
+﻿using Pgvector;
+using Search.Domain.Enums;
 using StrictId;
 
 namespace Search.Domain.Entities;
@@ -45,7 +46,7 @@ public class SearchIndexEntryEntity : BaseEntity<Id<SearchIndexEntryEntity>>
     /// The vector value of dense vector (semantic search)
     /// Stores floats with dimensions long
     /// </summary>
-    public required float[] Embedding { get; set; }
+    public required Vector Embedding { get; set; }
 
     /// <summary>
     /// The embedding model used to generate the embedding

@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using Pgvector;
 using Search.Application.Ai;
 using Search.Application.Persistence;
 using Search.Domain.Entities;
@@ -77,7 +78,7 @@ public class SearchIndexService(
                 OccurredAtUtc = model.OccurredAtUtc,
                 Text = normalizedText,
                 ContentHash = hashedText,
-                Embedding = embedding.Vector.ToArray(),
+                Embedding = new Vector(embedding.Vector),
                 EmbeddingModel = aiModelOptions.EmbeddingModel,
             };
 
@@ -89,7 +90,7 @@ public class SearchIndexService(
             existingIndex.OccurredAtUtc = model.OccurredAtUtc;
             existingIndex.Text = normalizedText;
             existingIndex.ContentHash = hashedText;
-            existingIndex.Embedding = embedding.Vector.ToArray();
+            existingIndex.Embedding = new Vector(embedding.Vector);
             existingIndex.EmbeddingModel = aiModelOptions.EmbeddingModel;
         }
 

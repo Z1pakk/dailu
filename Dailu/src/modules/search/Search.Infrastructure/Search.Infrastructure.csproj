@@ -2,8 +2,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\shared\SharedInfrastructure\SharedInfrastructure.csproj" />
     <ProjectReference Include="..\..\..\shared\SharedKernel\SharedKernel.csproj" />
+    <ProjectReference Include="..\Search.Api\Search.Api.csproj" />
     <ProjectReference Include="..\Search.Application\Search.Application.csproj" />
+    <ProjectReference Include="..\Search.DataTransfer\Search.DataTransfer.csproj" />
     <ProjectReference Include="..\Search.Domain\Search.Domain.csproj" />
+    <ProjectReference Include="..\Search.Integrations\Search.Integrations.csproj" />
   </ItemGroup>
 
   <ItemGroup>

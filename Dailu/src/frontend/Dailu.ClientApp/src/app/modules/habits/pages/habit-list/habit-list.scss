@@ -60,24 +60,6 @@
   }
 }
 
-.page-search {
-  position: relative;
-  width: 280px;
-
-  input {
-    width: 100%;
-  }
-}
-
-.page-kbd {
-  position: absolute;
-  top: 50%;
-  right: dl.space(12);
-  transform: translateY(-50%);
-  color: var(--p-text-muted-color);
-  pointer-events: none;
-}
-
 // ---- Toolbar -------------------------------------------------------------------------
 .toolbar {
   display: flex;

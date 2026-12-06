@@ -69,8 +69,8 @@ versions aren't pinned here on purpose.
 |---|---|---|
 | `Pgvector` | `Search.Domain` | The `Vector` type for the entity's `Embedding` property — no EF dependency in Domain |
 | `Microsoft.Extensions.AI.Abstractions` | `Search.Application` | `IEmbeddingGenerator` for phase 2's index writer and phase 3's search service — interfaces only |
-| `Pgvector.EntityFrameworkCore` | `Search.Application`, `Search.Infrastructure` | `.CosineDistance(...)` in LINQ queries (Application, phase 3); `UseVector()` and the `vector` column mapping (Infrastructure) |
-| `Npgsql.EntityFrameworkCore.PostgreSQL` (existing) | `Search.Application`, `Search.Infrastructure` | `EF.Functions.ILike(...)` and `EF.Functions.TrigramsWordSimilarity(...)` in LINQ queries (Application, phase 3) — add the reference to `Search.Application`; Infrastructure already has it for `UseNpgsql` |
+| `Pgvector.EntityFrameworkCore` | `Search.Infrastructure` | `UseVector()`, the `vector` column mapping, and `.CosineDistance(...)` in phase 3's `SearchRepository` |
+| `Npgsql.EntityFrameworkCore.PostgreSQL` (existing) | `Search.Infrastructure` | `UseNpgsql`, plus `EF.Functions.ILike(...)` and `EF.Functions.TrigramsWordSimilarity(...)` in phase 3's `SearchRepository`. Not in `Search.Application`: provider-specific queries stay behind `ISearchRepository` (phase 3, step 3.1) |
 | `Microsoft.Extensions.AI` | `Search.Infrastructure` | `AddEmbeddingGenerator`, `.UseOpenTelemetry()`, and `IChatClient` (phase 4 reranking) |
 | `Microsoft.Extensions.AI.OpenAI` | `Search.Infrastructure` | Adapter for any OpenAI-compatible API (used in production) |
 | `OllamaSharp` | `Search.Infrastructure` | Ollama client; implements `IChatClient` and `IEmbeddingGenerator` directly |

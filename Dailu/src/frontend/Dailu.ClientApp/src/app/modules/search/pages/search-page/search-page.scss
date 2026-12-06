@@ -1,0 +1,241 @@
+// Search results page (Figma "App · Search · Results").
+@use 'dailu' as dl;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: dl.space(24);
+
+  @include dl.down(md) {
+    gap: dl.space(16);
+  }
+}
+
+.muted {
+  color: var(--p-text-muted-color);
+}
+
+// ---- Header (same rhythm as the Tags / Habits headers) ------------------------------------
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: dl.space(16);
+}
+
+.page-title {
+  @include dl.stack(4);
+  min-width: 0;
+
+  h1 {
+    margin: 0;
+    color: var(--p-text-color);
+    font-size: 34px;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+
+    @include dl.down(md) {
+      font-size: 28px;
+    }
+  }
+
+  p {
+    margin: 0;
+    color: var(--p-text-muted-color);
+  }
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: dl.space(12);
+
+  @include dl.down(lg) {
+    display: none;
+  }
+}
+
+// ---- Search bar ---------------------------------------------------------------------------
+.search-bar {
+  position: relative;
+
+  p-iconfield {
+    display: block;
+  }
+
+  input {
+    width: 100%;
+    height: 56px;
+    padding-right: 56px;
+    border-radius: dl.radius(lg);
+    font-size: 18px;
+  }
+
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .clear {
+    position: absolute;
+    top: 50%;
+    right: dl.space(8);
+    transform: translateY(-50%);
+  }
+}
+
+// ---- Filters ------------------------------------------------------------------------------
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: dl.space(12);
+}
+
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: dl.space(8);
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: dl.space(8);
+  padding: dl.space(8) 14px;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: dl.radius(full);
+  background: var(--p-content-background);
+  color: var(--p-text-color);
+  font: inherit;
+  cursor: pointer;
+
+  .count {
+    color: var(--p-text-muted-color);
+  }
+
+  &.is-active {
+    border-color: var(--p-primary-color);
+    background: var(--p-primary-color);
+    color: var(--p-primary-contrast-color);
+
+    .count {
+      color: inherit;
+    }
+  }
+}
+
+// ---- Result groups ------------------------------------------------------------------------
+.group {
+  @include dl.stack(8);
+}
+
+.group-title {
+  margin: 0;
+  color: var(--p-text-muted-color);
+}
+
+.card {
+  margin: 0;
+  padding: dl.space(4) 0;
+  list-style: none;
+  border-radius: 20px; // Figma card radius
+  background: var(--p-content-background);
+  overflow: hidden;
+
+  li + li {
+    border-top: 1px solid var(--dl-border-subtle);
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: dl.space(12);
+  padding: dl.space(12) dl.space(20);
+  color: var(--p-text-color);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--dl-bg-subtle);
+  }
+
+  @include dl.down(md) {
+    padding: dl.space(12) dl.space(16);
+  }
+}
+
+.icon-box {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: dl.radius(md);
+  background: var(--dl-bg-subtle);
+}
+
+.text {
+  @include dl.stack(4);
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  overflow-wrap: anywhere;
+}
+
+.match {
+  display: flex;
+  flex-shrink: 0;
+  gap: dl.space(4);
+
+  @include dl.down(md) {
+    display: none;
+  }
+}
+
+.chevron {
+  flex-shrink: 0;
+  font-size: 14px;
+  color: var(--p-text-muted-color);
+}
+
+// ---- Empty / no results / error -----------------------------------------------------------
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: dl.space(12);
+  padding: dl.space(48);
+  border-radius: 20px;
+  background: var(--p-content-background);
+  text-align: center;
+
+  h2,
+  p {
+    max-width: 520px;
+    margin: 0;
+  }
+
+  h2 {
+    color: var(--p-text-color);
+  }
+
+  @include dl.down(md) {
+    padding: dl.space(32) dl.space(20);
+  }
+}
+
+.icon-disc {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--dl-bg-subtle);
+  font-size: 24px;
+}

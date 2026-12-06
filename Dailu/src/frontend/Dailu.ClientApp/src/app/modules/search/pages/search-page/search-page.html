@@ -1,0 +1,96 @@
+@let results = $results();
+@let groups = $groups();
+<header class="page-header">
+  <div class="page-title">
+    <h1>Search</h1>
+    <p class="dl-body">Find any habit, tag or note — by the words you type or by what you mean</p>
+  </div>
+
+  <div class="page-actions">
+    <app-streak-chip />
+    <!-- Notifications have no backend yet. -->
+    <span pTooltip="Coming soon" tooltipPosition="bottom">
+      <p-button icon="pi pi-bell" [rounded]="true" [outlined]="true" severity="secondary"
+                ariaLabel="Notifications" [disabled]="true" />
+    </span>
+  </div>
+</header>
+
+<div class="search-bar">
+  <p-iconfield>
+    <p-inputicon [styleClass]="results.status === 'loading' ? 'pi pi-spin pi-spinner' : 'pi pi-search'" />
+    <input #input pInputText type="search" autocomplete="off" spellcheck="false"
+           placeholder="Search habits, tags and notes…" aria-label="Search habits, tags and notes"
+           [ngModel]="$query()" (ngModelChange)="onQueryChange($event)" />
+  </p-iconfield>
+  @if ($query()) {
+    <span class="clear">
+      <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="secondary"
+                ariaLabel="Clear search" (onClick)="clear()" />
+    </span>
+  }
+</div>
+
+@if (results.hits.length) {
+  <div class="filters">
+    <div class="types" role="group" aria-label="Filter by type">
+      @for (f of $filters(); track f.value) {
+        <button type="button" class="filter" [class.is-active]="$type() === f.value"
+                [attr.aria-pressed]="$type() === f.value" (click)="$type.set(f.value)">
+          <span class="dl-label">{{ f.label }}</span>
+          <span class="dl-mono-sm count">{{ f.count }}</span>
+        </button>
+      }
+    </div>
+    <span class="dl-mono-sm muted">{{ results.hits.length }} {{ results.hits.length === 1 ? 'result' : 'results' }} · by text and by meaning</span>
+  </div>
+
+  @for (group of groups; track group.type) {
+    <section class="group" [attr.aria-label]="group.label">
+      <h2 class="dl-eyebrow group-title">{{ group.label }} · {{ group.hits.length }}</h2>
+      <ul class="card">
+        @for (hit of group.hits; track hit.entityType + ':' + hit.entityId) {
+          @let link = hitLink(hit);
+          <li>
+            <a class="row" [routerLink]="link.route" [queryParams]="link.queryParams">
+              <span class="icon-box" aria-hidden="true"><i [class]="typeIcon(hit.entityType)"></i></span>
+              <span class="text">
+                <span class="dl-body title"><app-search-highlight [segments]="titleSegments(hit)" /></span>
+                <span class="dl-mono-sm muted">{{ hitMeta(hit) }}</span>
+              </span>
+              <span class="match">
+                @if (hit.match.includes('text')) {
+                  <p-tag value="text" severity="secondary" />
+                }
+                @if (hit.match.includes('semantic')) {
+                  <p-tag value="meaning" />
+                }
+              </span>
+              <i class="pi pi-chevron-right chevron" aria-hidden="true"></i>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+} @else {
+  <div class="state-card">
+    <span class="icon-disc" aria-hidden="true">
+      <i [class]="results.status === 'loading' ? 'pi pi-spin pi-spinner' : 'pi pi-search'"></i>
+    </span>
+    @if (!isSearchable($query())) {
+      <h2 class="dl-h3">Search across your habits, tags and entry notes</h2>
+      <p class="dl-body muted">Type at least two letters — partial words and typos are fine. Describe a feeling like “tired”, and notes that mean it show up too.</p>
+    } @else if (results.status === 'error') {
+      <h2 class="dl-h3">Search isn't available right now</h2>
+      <p class="dl-body muted">Try again in a moment.</p>
+    } @else if (results.status === 'done') {
+      <h2 class="dl-h3">Nothing matches “{{ results.query }}”</h2>
+      <p class="dl-body muted">Try fewer letters or a different word. Search also matches by meaning, so describing what you did can help.</p>
+    } @else {
+      <p class="dl-body muted">Searching…</p>
+    }
+  </div>
+}
+
+<app-coach-button />

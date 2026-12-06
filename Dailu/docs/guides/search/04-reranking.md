@@ -193,14 +193,14 @@ keep it a few lines, not a general parser.
 
 Rerank the **fused** list, not either leg on its own — otherwise the reranker never sees the
 partial/typo matches that only the text leg found. Both legs already applied their thresholds
-(`MinSimilarity`, `MinWordSimilarity`, phase 3 step 3.4), so you never spend a reranker call on
+(`MinSimilarity`, `MinWordSimilarity`, phase 3 step 3.5), so you never spend a reranker call on
 results that are already too far off. Only the fused list is over-fetched:
 
 ```csharp
 var overFetch = Math.Clamp(take * 4, take, 40);
 
-var textHits = await TextLegAsync(scoped, query, ct);         // phase 3, unchanged
-var semanticHits = await SemanticLegAsync(scoped, query, ct); // phase 3, unchanged
+var textHits = await TextLegAsync(scope, query, ct);          // phase 3, unchanged
+var semanticHits = await SemanticLegAsync(scope, query, ct);  // phase 3, unchanged
 
 var candidates = Fuse(textHits, semanticHits).Take(overFetch).ToList();
 

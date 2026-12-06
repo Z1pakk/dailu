@@ -1,0 +1,60 @@
+@let results = $results();
+@let groups = $groups();
+<p-iconfield>
+  <p-inputicon [styleClass]="results.status === 'loading' ? 'pi pi-spin pi-spinner' : 'pi pi-search'" />
+  <input #input pInputText type="search" autocomplete="off" spellcheck="false"
+         role="combobox" aria-autocomplete="list" aria-label="Search habits, tags and notes"
+         [attr.aria-expanded]="$showPopover()" [attr.aria-controls]="listId"
+         [attr.aria-activedescendant]="$showPopover() && $activeIndex() >= 0 ? optionId($activeIndex()) : null"
+         [placeholder]="$placeholder()"
+         [ngModel]="$query()" (ngModelChange)="$query.set($event); $open.set(true)"
+         (focus)="$open.set(true)" (keydown)="onInputKeydown($event)" />
+</p-iconfield>
+<kbd class="dl-mono-sm search-kbd" aria-hidden="true">{{ $showPopover() ? 'esc' : '⌘K' }}</kbd>
+
+@if ($showPopover()) {
+  <div class="search-popover" [id]="listId" role="listbox" aria-label="Search results">
+    @for (group of groups; track group.type) {
+      <p class="dl-eyebrow group-label" role="presentation">{{ group.label }}</p>
+      @for (hit of group.hits; track hit.entityType + ':' + hit.entityId) {
+        @let index = indexOf(hit);
+        <button type="button" class="hit" role="option" tabindex="-1"
+                [id]="optionId(index)" [class.is-active]="index === $activeIndex()"
+                [attr.aria-selected]="index === $activeIndex()"
+                (mouseenter)="$activeIndex.set(index)" (click)="open(hit)">
+          <i [class]="typeIcon(hit.entityType)" aria-hidden="true"></i>
+          <span class="dl-body-sm hit-title"><app-search-highlight [segments]="titleSegments(hit)" /></span>
+          <span class="dl-mono-sm hit-meta">{{ hitShortMeta(hit) }}</span>
+        </button>
+      }
+    } @empty {
+      <div class="state" role="presentation">
+        @switch (results.status) {
+          @case ('done') {
+            <p class="dl-label state-title">No matches for “{{ results.query }}”</p>
+            <p class="dl-body-sm state-body">Try fewer letters or describe it — search also matches by meaning.</p>
+          }
+          @case ('error') {
+            <p class="dl-label state-title">Search isn't available right now</p>
+            <p class="dl-body-sm state-body">Try again in a moment.</p>
+          }
+          @default {
+            <p class="dl-body-sm state-body">Searching…</p>
+          }
+        }
+      </div>
+    }
+
+    @if (groups.length) {
+      <div class="footer">
+        <button type="button" class="dl-label show-all" role="option" tabindex="-1"
+                [id]="optionId($showAllIndex())" [class.is-active]="$activeIndex() === $showAllIndex()"
+                [attr.aria-selected]="$activeIndex() === $showAllIndex()"
+                (mouseenter)="$activeIndex.set($showAllIndex())" (click)="showAll()">
+          Show all results <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </button>
+        <span class="dl-mono-sm keys" aria-hidden="true">↑↓ move · ↵ open · esc close</span>
+      </div>
+    }
+  </div>
+}

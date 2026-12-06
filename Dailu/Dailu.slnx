@@ -82,11 +82,13 @@
     <Project Path="src/modules/identity/Identity.Infrastructure/Identity.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/modules/search/">
+    <Project Path="src/modules/search/Search.Api/Search.Api.csproj" />
     <Project Path="src/modules/search/Search.Application/Search.Application.csproj" />
     <Project Path="src/modules/search/Search.ArchitectureTests/Search.ArchitectureTests.csproj" />
     <Project Path="src/modules/search/Search.DataTransfer/Search.DataTransfer.csproj" />
     <Project Path="src/modules/search/Search.Domain/Search.Domain.csproj" />
     <Project Path="src/modules/search/Search.Infrastructure/Search.Infrastructure.csproj" />
+    <Project Path="src/modules/search/Search.Integrations/Search.Integrations.csproj" />
   </Folder>
   <Folder Name="/src/modules/tag/">
     <Project Path="src/modules/tag/Tag.Api/Tag.Api.csproj" />

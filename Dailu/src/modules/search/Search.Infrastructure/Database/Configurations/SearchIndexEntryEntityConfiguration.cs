@@ -1,7 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Pgvector;
 using Search.Application.Features.Indexing;
 using Search.Domain.Entities;
 using SharedInfrastructure.Persistence;
@@ -27,18 +25,7 @@ internal sealed class SearchIndexEntryEntityConfiguration
 
         builder.Property(h => h.HabitId).HasConversion(new IdToGuidConverter());
 
-        builder
-            .Property(x => x.Embedding)
-            .HasColumnType("vector(768)")
-            .HasConversion(
-                v => new Vector(v),
-                v => v.ToArray(),
-                new ValueComparer<float[]>(
-                    (a, b) => a!.SequenceEqual(b!),
-                    v => v.Aggregate(0, (h, f) => HashCode.Combine(h, f)),
-                    v => v.ToArray()
-                )
-            );
+        builder.Property(x => x.Embedding).HasColumnType("vector(768)");
         builder.Property(x => x.EmbeddingModel).HasMaxLength(100);
 
         // partial + fuzzy text matching

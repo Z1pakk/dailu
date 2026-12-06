@@ -1,0 +1,148 @@
+// Top-bar search + popover (Figma "App · Search · Popover").
+@use 'dailu' as dl;
+
+:host {
+  position: relative;
+  display: block;
+  width: 280px;
+
+  input {
+    width: 100%;
+    padding-right: 48px; // room for the ⌘K / esc hint
+  }
+
+  // Native clear button would sit under the hint.
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+
+.search-kbd {
+  position: absolute;
+  top: 50%;
+  right: dl.space(12);
+  transform: translateY(-50%);
+  color: var(--p-text-muted-color);
+  pointer-events: none;
+}
+
+.search-popover {
+  position: absolute;
+  top: calc(100% + #{dl.space(8)});
+  left: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 440px;
+  max-width: calc(100vw - #{dl.space(32)});
+  padding: dl.space(8);
+  border: 1px solid var(--dl-border-subtle);
+  border-radius: dl.radius(lg);
+  background: var(--p-content-background);
+  box-shadow: var(--dl-shadow-lg);
+}
+
+.group-label {
+  margin: 0;
+  padding: dl.space(8) dl.space(12) dl.space(4);
+  color: var(--p-text-muted-color);
+
+  &:first-child {
+    padding-top: dl.space(4);
+  }
+}
+
+.hit {
+  display: flex;
+  align-items: center;
+  gap: dl.space(12);
+  width: 100%;
+  padding: dl.space(8) dl.space(12);
+  border: 0;
+  border-radius: dl.radius(sm);
+  background: none;
+  color: var(--p-text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  i {
+    font-size: 14px;
+  }
+
+  &.is-active {
+    background: var(--dl-bg-subtle);
+  }
+}
+
+.hit-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hit-meta {
+  flex-shrink: 0;
+  color: var(--p-text-muted-color);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: dl.space(8);
+  padding: dl.space(20) dl.space(16);
+  text-align: center;
+}
+
+.state-title,
+.state-body {
+  margin: 0;
+}
+
+.state-title {
+  color: var(--p-text-color);
+}
+
+.state-body {
+  color: var(--p-text-muted-color);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: dl.space(12);
+  margin-top: dl.space(4);
+  padding: dl.space(8) dl.space(4) 0;
+  border-top: 1px solid var(--dl-border-subtle);
+}
+
+.show-all {
+  display: inline-flex;
+  align-items: center;
+  gap: dl.space(8);
+  padding: dl.space(4) dl.space(8);
+  border: 0;
+  border-radius: dl.radius(sm);
+  background: none;
+  color: var(--p-primary-color);
+  font: inherit;
+  cursor: pointer;
+
+  i {
+    font-size: 12px;
+  }
+
+  &.is-active {
+    background: var(--dl-bg-subtle);
+  }
+}
+
+.keys {
+  padding-right: dl.space(8);
+  color: var(--p-text-muted-color);
+}
