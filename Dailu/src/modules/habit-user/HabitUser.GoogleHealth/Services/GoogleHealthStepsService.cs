@@ -1,6 +1,7 @@
 using Dailu.Events;
 using Dailu.Events.IntegrationEvents;
 using HabitUser.Domain.ValueObjects.IntegrationConfigs;
+using HabitUser.GoogleHealth.Models;
 using Mediator;
 using Microsoft.Extensions.Logging;
 using SharedKernel.Event;
@@ -79,11 +80,31 @@ public sealed class GoogleHealthStepsService(
             cancellationToken
         );
 
-        return new GoogleHealthPollResult(
-            Result.Success(),
-            stepsResult.Value.RefreshedConfig,
-            steps.Count
-        );
+        // Every total is sent above, so a habit created mid-day still gets today's steps, but only
+        // the ones that moved since the last sync count as new activity.
+        var changedCount = stepsResult.Value.Steps.Count(s => IsChanged(s, config.LastSteps));
+        if (changedCount == 0)
+        {
+            return new GoogleHealthPollResult(Result.Success(), stepsResult.Value.RefreshedConfig);
+        }
+
+        var latest = stepsResult.Value.Steps.MaxBy(s => s.Date)!;
+        var updatedConfig = (stepsResult.Value.RefreshedConfig ?? config) with
+        {
+            LastSteps = new GoogleHealthStepsSnapshot(latest.Date, latest.StepCount),
+        };
+
+        return new GoogleHealthPollResult(Result.Success(), updatedConfig, changedCount);
+    }
+
+    private static bool IsChanged(GoogleHealthStepsModel steps, GoogleHealthStepsSnapshot? last)
+    {
+        if (last is null || steps.Date > last.Date)
+        {
+            return steps.StepCount > 0;
+        }
+
+        return steps.Date == last.Date && steps.StepCount != last.StepCount;
     }
 
     // Deterministic per user+day so repeated polls of the same (still accumulating) day update

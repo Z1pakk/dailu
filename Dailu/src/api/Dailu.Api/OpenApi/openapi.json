@@ -1440,6 +1440,27 @@
       "GoogleHealthMetric": {
         "type": "integer"
       },
+      "GoogleHealthStepsSnapshot": {
+        "required": [
+          "date",
+          "stepCount"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "stepCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "GoogleHealthUserProfileModel": {
         "required": [
           "id",
@@ -1925,6 +1946,16 @@
           "expiresAtUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "lastSteps": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GoogleHealthStepsSnapshot"
+              }
+            ]
           }
         }
       },
