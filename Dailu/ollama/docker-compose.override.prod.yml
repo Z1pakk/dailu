@@ -1,0 +1,35 @@
+services:
+  ollama:
+    image: ollama/ollama:0.40.21    # check Docker Hub; never :latest in prod
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"                # keep the model in memory
+    volumes:
+      - ollama_data:/root/.ollama
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      default:                               # so ollama-init can reach it as "ollama"
+      dokploy-network:
+        aliases: [dailu-ollama]              # fixed host name for the API
+
+  ollama-init:
+    image: ollama/ollama:0.40.21
+    restart: "no"
+    environment:
+      OLLAMA_HOST: http://ollama:11434       # the CLI talks to the server container
+    entrypoint: ["ollama", "pull", "nomic-embed-text"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+volumes:
+  ollama_data:
+
+networks:
+  dokploy-network:
+    external: true

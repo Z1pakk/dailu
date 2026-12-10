@@ -32,11 +32,13 @@
   min-width: 0;
 }
 
-// Global search, lined up with the content column. Below lg the mobile bar links to the search page.
+// Global search, centred over the content column. Below lg the mobile bar links to the search page.
 .layout-search {
   position: sticky;
   top: 0;
   z-index: 100;
+  display: flex;
+  justify-content: center;
   width: 100%;
   max-width: 1176px;
   margin-inline: auto;

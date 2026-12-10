@@ -198,14 +198,15 @@ public sealed class GoogleHealthHttpClient(
             return null;
         }
 
-        return new GoogleHealthIntegrationConfig(
-            tokens.AccessToken,
+        return config with
+        {
+            AccessToken = tokens.AccessToken,
             // Google usually omits refresh_token when refreshing; the stored one stays valid.
-            string.IsNullOrEmpty(tokens.RefreshToken)
+            RefreshToken = string.IsNullOrEmpty(tokens.RefreshToken)
                 ? config.RefreshToken
                 : tokens.RefreshToken,
-            tokens.ExpiresAtUtc
-        );
+            ExpiresAtUtc = tokens.ExpiresAtUtc,
+        };
     }
 
     private async Task<GoogleHealthTokensModel?> RefreshAccessTokenAsync(

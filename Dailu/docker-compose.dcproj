@@ -17,13 +17,14 @@
     <Content Include="docker-compose.override.prod.yml">
       <DependentUpon>docker-compose.yml</DependentUpon>
     </Content>
+    <Content Include="ollama\docker-compose.override.prod.yml">
+      <DependentUpon>docker-compose.yml</DependentUpon>
+    </Content>
+    <Content Include="ollama\docker-compose.yml" />
     <None Include="rabbitmq\docker-compose.prod.yml" />
     <None Include="observability\docker-compose.yml" />
     <None Include="observability\docker-compose.override.prod.yml">
       <DependentUpon>docker-compose.yml</DependentUpon>
     </None>
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="ollama\" />
   </ItemGroup>
 </Project>
