@@ -1,50 +1,16 @@
 @use 'dailu' as dl;
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: dl.space(24);
 }
-
-/* ---- Header row (Figma `54:2372`) ----------------------------------------- */
 
 .dash-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: dl.space(16);
-  margin-bottom: dl.space(24);
-}
+  --page-heading-size: 32px;
 
-.dash-title {
-  @include dl.stack(4);
-  min-width: 0;
-
-  h1 {
-    margin: 0;
-    color: var(--p-text-color);
-    font-size: 32px;
-    font-weight: 500;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-
-    @include dl.down(md) {
-      font-size: 26px;
-    }
-  }
-
-  p {
-    margin: 0;
-    color: var(--p-text-muted-color);
-  }
-}
-
-.dash-actions {
-  display: flex;
-  align-items: center;
-  gap: dl.space(12);
-
-  @include dl.down(lg) {
-    display: none;
+  @include dl.down(md) {
+    --page-heading-size: 26px;
   }
 }
 
@@ -109,12 +75,12 @@
 
 @include dl.up(lg) {
   @media (max-height: 860px) {
-    .dash-header {
-      margin-bottom: dl.space(16);
+    :host {
+      gap: dl.space(16);
     }
 
-    .dash-title h1 {
-      font-size: 28px;
+    .dash-header {
+      --page-heading-size: 28px;
     }
 
     .dash-grid {
@@ -123,16 +89,12 @@
   }
 
   @media (max-height: 720px) {
-    .dash-header {
-      margin-bottom: dl.space(12);
+    :host {
+      gap: dl.space(12);
     }
 
-    .dash-title {
-      gap: 0;
-
-      h1 {
-        font-size: 24px;
-      }
+    .dash-header {
+      --page-heading-size: 24px;
     }
 
     .dash-grid {

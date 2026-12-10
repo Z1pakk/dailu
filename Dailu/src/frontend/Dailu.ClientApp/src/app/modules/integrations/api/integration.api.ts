@@ -28,9 +28,13 @@ export class IntegrationApi {
     return this._http.delete<void>(`${this.baseUrl}/${provider}`);
   }
 
-  public getSyncLogs(provider: IntegrationProviderType, take: number): Observable<GetIntegrationSyncLogsResponseModel> {
+  public getSyncLogs(
+    provider: IntegrationProviderType,
+    take: number,
+    includeEmpty: boolean,
+  ): Observable<GetIntegrationSyncLogsResponseModel> {
     return this._http.get<GetIntegrationSyncLogsResponseModel>(`${this.baseUrl}/${provider}/sync-logs`, {
-      params: { take },
+      params: { take, includeEmpty },
     });
   }
 

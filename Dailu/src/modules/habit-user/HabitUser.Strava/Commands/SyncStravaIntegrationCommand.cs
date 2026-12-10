@@ -1,3 +1,4 @@
+using Dailu.Events.IntegrationEvents;
 using HabitUser.Application.Features.Integration.SyncLogs;
 using HabitUser.Application.Persistence;
 using HabitUser.Domain.Entities;
@@ -55,7 +56,7 @@ public sealed class SyncStravaIntegrationCommandHandler(
             );
         }
 
-        var activitiesCount = 0;
+        IReadOnlyList<IntegrationActivityItem> activities = [];
         string? errorMessage;
 
         try
@@ -72,7 +73,7 @@ public sealed class SyncStravaIntegrationCommandHandler(
                 entity.Config = stravaResult.RefreshedConfig;
             }
 
-            activitiesCount = stravaResult.ActivitiesCount;
+            activities = stravaResult.Activities ?? [];
             errorMessage = stravaResult.Result.IsFailure ? stravaResult.Result.Error : null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -84,11 +85,11 @@ public sealed class SyncStravaIntegrationCommandHandler(
         var finishedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
 
         dbContext.AddSyncLog(
-            entity.Id,
+            entity,
             startedAtUtc,
             finishedAtUtc,
             entity.LastSyncedAtUtc,
-            activitiesCount,
+            activities,
             errorMessage
         );
 
@@ -101,7 +102,7 @@ public sealed class SyncStravaIntegrationCommandHandler(
 
         return errorMessage is null
             ? Result<SyncStravaIntegrationCommandResponse>.Success(
-                new SyncStravaIntegrationCommandResponse(activitiesCount)
+                new SyncStravaIntegrationCommandResponse(activities.Count)
             )
             : Result<SyncStravaIntegrationCommandResponse>.Failure(errorMessage);
     }

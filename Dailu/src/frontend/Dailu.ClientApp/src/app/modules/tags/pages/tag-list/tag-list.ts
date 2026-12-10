@@ -12,7 +12,7 @@ import { tagCards, tagLabel, tagsSummary } from '@tags/lib/tag-cards';
 import { TagCreateCard } from '@tags/ui/tag-create-card/tag-create-card';
 import { HabitStateSelectors } from '@habits/state/habit.selector';
 import { HabitEntryStateSelectors } from '@habit-entries/state/habit-entry.selector';
-import { StreakChip } from '@habits/ui/streak-chip/streak-chip';
+import { PageHeader } from '@layout/page-header/page-header';
 import { CoachButton } from '@shared/ui/coach-button/coach-button';
 import { localDay } from '@shared/lib/date/local-day';
 
@@ -21,7 +21,7 @@ const RING_RADIUS = 32;
 /** Tags (Figma `76:4750` desktop, `78:4786` mobile). Habits and entries are loaded by the layout. */
 @Component({
   selector: 'app-tag-list',
-  imports: [FormsModule, Button, IconField, InputIcon, InputText, Tooltip, StreakChip, CoachButton, TagCreateCard],
+  imports: [FormsModule, Button, IconField, InputIcon, InputText, Tooltip, PageHeader, CoachButton, TagCreateCard],
   templateUrl: './tag-list.html',
   styleUrl: './tag-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

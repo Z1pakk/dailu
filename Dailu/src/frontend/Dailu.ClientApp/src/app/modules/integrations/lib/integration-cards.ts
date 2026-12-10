@@ -1,10 +1,12 @@
 import { differenceInDays } from 'date-fns/differenceInDays';
 import { format } from 'date-fns/format';
 import { startOfDay } from 'date-fns/startOfDay';
+import { parseISO } from 'date-fns/parseISO';
 import { HabitModel } from '@habits/models/habit.model';
+import { HabitEntryModel } from '@habit-entries/models/habit-entry.model';
 import { AutomationSource, automationSources } from '@habits/enums/automation-source.enum';
 import { IntegrationProviderType, IntegrationSummary } from '@integrations/models/integration-summary.model';
-import { IntegrationSyncLog } from '@integrations/models/integration-sync-log.model';
+import { IntegrationSyncActivity, IntegrationSyncLog } from '@integrations/models/integration-sync-log.model';
 import { IntegrationState, integrationView } from '@integrations/lib/integration-status';
 import { localDay } from '@shared/lib/date/local-day';
 
@@ -87,7 +89,21 @@ export interface SyncLogRow {
   badge: string;
   tone: SyncLogTone;
   detail: string;
+  /** What the sync brought in; empty = nothing to expand. */
+  activities: SyncLogActivity[];
 }
+
+export interface SyncLogActivity {
+  key: string;
+  time: string;
+  /** "Push", "Boxing", "Steps" */
+  label: string;
+  text: string;
+  /** Habits that got an entry from it. */
+  habits: string[];
+}
+
+export type SyncLogs = Partial<Record<IntegrationProviderType, readonly IntegrationSyncLog[]>>;
 
 const EXPIRY_WARNING_DAYS = 14;
 
@@ -137,11 +153,27 @@ function warning(summary: IntegrationSummary, now: Date): string | null {
   return `Token expires in ${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
+/** When each provider was last disconnected. */
+export type RemovedAt = Partial<Record<IntegrationProviderType, string>>;
+
+export function removedAt(logs: SyncLogs): RemovedAt {
+  const removed: RemovedAt = {};
+  for (const { type } of PROVIDERS) {
+    // Logs come newest first.
+    const log = logs[type]?.find((l) => l.status === 'removed');
+    if (log) {
+      removed[type] = log.startedAtUtc;
+    }
+  }
+  return removed;
+}
+
 export function integrationCards(
   summaries: readonly IntegrationSummary[],
   habits: readonly HabitModel[],
   now: Date,
   accounts: IntegrationAccounts,
+  removedAt: RemovedAt = {},
 ): IntegrationCard[] {
   return PROVIDERS.map((provider): IntegrationCard => {
     const summary = summaries.find((s) => s.type === provider.type);
@@ -157,7 +189,9 @@ export function integrationCards(
       usedBy: habits.filter((h) => !h.isArchived && h.automationSource === provider.source).map((h) => h.name),
     };
     if (!summary) {
-      return { ...base, isConnected: false, state: null, status: 'Not connected', account: 'Not connected', warning: null };
+      const removed = removedAt[provider.type];
+      const label = removed ? `Removed ${format(parseISO(removed), 'd MMM')}` : 'Not connected';
+      return { ...base, isConnected: false, state: null, status: label, account: label, warning: null };
     }
     return {
       ...base,
@@ -169,7 +203,46 @@ export function integrationCards(
   });
 }
 
-function badge(log: IntegrationSyncLog): Pick<SyncLogRow, 'badge' | 'tone' | 'detail'> {
+/** "[Push] dailu: fix" → label "Push", text "dailu: fix". Steps have no notes, only a total. */
+function describe(activity: IntegrationSyncActivity): Pick<SyncLogActivity, 'time' | 'label' | 'text'> {
+  if (activity.type === 'Steps') {
+    // The total belongs to the day in the id; `occurredAtUtc` is only when it was fetched.
+    const day = /\d{4}-\d{2}-\d{2}$/.exec(activity.externalId)?.[0] ?? activity.occurredAtUtc;
+    return { time: format(parseISO(day), 'd MMM'), label: 'Steps', text: activity.value.toLocaleString('en-US') };
+  }
+  const [, tag, rest] = /^\[(.+?)\]\s*(.*)$/s.exec(activity.notes ?? '') ?? [null, activity.type, activity.notes];
+  const label = tag === 'PullRequest' ? 'Pull request' : tag;
+  return { time: format(parseISO(activity.occurredAtUtc), 'd MMM HH:mm'), label: label || 'Activity', text: rest ?? '' };
+}
+
+function syncedActivities(log: IntegrationSyncLog, habitsByActivity: ReadonlyMap<string, readonly string[]>): SyncLogActivity[] {
+  return log.activities.map((activity) => ({
+    key: activity.externalId,
+    ...describe(activity),
+    habits: [...(habitsByActivity.get(activity.externalId) ?? [])],
+  }));
+}
+
+/** Habit names per provider activity id: automatic entries keep the id of the activity they came from. */
+function habitsByActivityId(entries: readonly HabitEntryModel[]): Map<string, string[]> {
+  const result = new Map<string, string[]>();
+  for (const { externalId, habitName } of entries) {
+    if (!externalId) {
+      continue;
+    }
+    const names = result.get(externalId) ?? [];
+    if (!names.includes(habitName)) {
+      names.push(habitName);
+    }
+    result.set(externalId, names);
+  }
+  return result;
+}
+
+function badge(log: IntegrationSyncLog, activities: readonly SyncLogActivity[]): Pick<SyncLogRow, 'badge' | 'tone' | 'detail'> {
+  if (log.status === 'removed') {
+    return { badge: 'Removed', tone: 'muted', detail: 'You disconnected it' };
+  }
   if (log.status === 'failed') {
     return { badge: 'Failed', tone: 'danger', detail: log.errorMessage?.trim() || '–' };
   }
@@ -177,25 +250,38 @@ function badge(log: IntegrationSyncLog): Pick<SyncLogRow, 'badge' | 'tone' | 'de
     return { badge: 'No new activity', tone: 'muted', detail: '–' };
   }
   const n = log.activitiesCount;
-  return { badge: `${n} new ${n === 1 ? 'activity' : 'activities'}`, tone: 'success', detail: '–' };
+  const habits = [...new Set(activities.flatMap((a) => a.habits))];
+  let detail = habits.join(', ');
+  if (activities.length === 0) {
+    detail = 'Details were not saved';
+  } else if (habits.length === 0) {
+    detail = 'No habit matched';
+  }
+  return { badge: `${n} new ${n === 1 ? 'activity' : 'activities'}`, tone: 'success', detail };
 }
 
 export function syncLogRows(
-  logs: Partial<Record<IntegrationProviderType, readonly IntegrationSyncLog[]>>,
+  logs: SyncLogs,
+  entries: readonly HabitEntryModel[],
   now: Date,
 ): SyncLogRow[] {
   const today = localDay(now);
+  const habitsByActivity = habitsByActivityId(entries);
   const rows = PROVIDERS.flatMap((provider) =>
-    (logs[provider.type] ?? []).map((log, i) => ({ provider, log, i, at: new Date(log.startedAtUtc) })),
+    (logs[provider.type] ?? []).map((log) => ({ provider, log, at: new Date(log.startedAtUtc) })),
   );
   return rows
     .sort((a, b) => b.at.getTime() - a.at.getTime())
-    .map(({ provider, log, i, at }) => ({
-      key: `${provider.type}-${log.startedAtUtc}-${i}`,
-      time: format(at, localDay(at) === today ? 'HH:mm' : 'd MMM HH:mm'),
-      provider: provider.name,
-      ...badge(log),
-    }));
+    .map(({ provider, log, at }) => {
+      const activities = syncedActivities(log, habitsByActivity);
+      return {
+        key: `${provider.type}-${log.startedAtUtc}`,
+        time: format(at, localDay(at) === today ? 'HH:mm' : 'd MMM HH:mm'),
+        provider: provider.name,
+        ...badge(log, activities),
+        activities,
+      };
+    });
 }
 
 export function integrationsSubtitle(cards: readonly IntegrationCard[]): string {

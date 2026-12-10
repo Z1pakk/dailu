@@ -1,26 +1,14 @@
 @if ($isCallback()) {
   <p class="callback">Connected — you can close this window.</p>
 } @else {
-  <header class="page-header">
-    <div class="page-title">
-      <h1>Integrations</h1>
-      <p class="dl-body subtitle-desktop">Connect the apps that prove your habits happened</p>
-      <p class="dl-body subtitle-mobile">{{ facade.$subtitle() }}</p>
-    </div>
-
-    <div class="page-actions">
-      <app-streak-chip />
-      <!-- Notifications have no backend yet. -->
-      <span pTooltip="Coming soon" tooltipPosition="bottom">
-        <p-button icon="pi pi-bell" [rounded]="true" [outlined]="true" severity="secondary"
-                  ariaLabel="Notifications" [disabled]="true" />
-      </span>
-      <!-- Syncs run on the backend's schedule; there's no endpoint to trigger one. -->
-      <span pTooltip="Coming soon" tooltipPosition="bottom">
-        <p-button label="Sync all now" [disabled]="true" />
-      </span>
-    </div>
-  </header>
+  <app-page-header heading="Integrations">
+    <span subtitle class="subtitle-desktop">Connect the apps that prove your habits happened</span>
+    <span subtitle class="subtitle-mobile">{{ facade.$subtitle() }}</span>
+    <!-- Syncs run on the backend's schedule; there's no endpoint to trigger one. -->
+    <span actions pTooltip="Coming soon" tooltipPosition="bottom">
+      <p-button label="Sync all now" [disabled]="true" />
+    </span>
+  </app-page-header>
 
   @if (facade.$isLoading()) {
     <div class="loading" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Loading integrations…</div>
@@ -50,20 +38,42 @@
     <header class="log-head">
       <h2 id="sync-log-title">Sync log</h2>
       <span class="dl-mono-sm muted">Kept for 30 days</span>
+      <label class="log-filter">
+        Show empty syncs
+        <p-toggleswitch [ngModel]="facade.$showEmptySyncs()" (ngModelChange)="facade.setShowEmptySyncs($event)" />
+      </label>
     </header>
     @if (facade.$isLoadingLogs() && facade.$logRows().length === 0) {
       <p class="log-empty"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Loading…</p>
     } @else {
       <ul class="log-rows">
         @for (row of facade.$logRows(); track row.key) {
-          <li class="log-row">
-            <span class="dl-mono-sm time">{{ row.time }}</span>
-            <span class="provider">{{ row.provider }}</span>
-            <span class="badge" [class]="'is-' + row.tone">{{ row.badge }}</span>
-            <span class="detail">{{ row.detail }}</span>
+          <li>
+            @if (row.activities.length) {
+              <details (toggle)="onToggleRow($event, row)">
+                <summary class="log-row"><ng-container [ngTemplateOutlet]="rowCells" [ngTemplateOutletContext]="{ $implicit: row }" /></summary>
+                <ul class="activities" [attr.aria-label]="'Synced from ' + row.provider">
+                  @for (activity of row.activities; track activity.key) {
+                    <li class="activity">
+                      <span class="dl-mono-sm time">{{ activity.time }}</span>
+                      <span class="activity-text"><strong>{{ activity.label }}</strong> {{ activity.text }}</span>
+                      <span class="activity-habits">
+                        @for (habit of activity.habits; track habit) {
+                          <span class="habit"><i class="pi pi-check" aria-hidden="true"></i> {{ habit }}</span>
+                        } @empty {
+                          <span class="muted">No habit matched</span>
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </details>
+            } @else {
+              <div class="log-row"><ng-container [ngTemplateOutlet]="rowCells" [ngTemplateOutletContext]="{ $implicit: row }" /></div>
+            }
           </li>
         } @empty {
-          <li class="log-empty">Nothing synced yet — connect a source above.</li>
+          <li class="log-empty">Nothing synced yet. New activity from your connected sources shows up here.</li>
         }
       </ul>
       @if (facade.$logsFailed()) {
@@ -74,3 +84,11 @@
 
   <app-coach-button />
 }
+
+<ng-template #rowCells let-row>
+  <i class="pi pi-chevron-right chevron" aria-hidden="true"></i>
+  <span class="dl-mono-sm time">{{ row.time }}</span>
+  <span class="provider">{{ row.provider }}</span>
+  <span class="badge" [class]="'is-' + row.tone">{{ row.badge }}</span>
+  <span class="detail">{{ row.detail }}</span>
+</ng-template>

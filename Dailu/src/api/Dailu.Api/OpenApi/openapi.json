@@ -313,6 +313,13 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "includeEmpty",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -2114,6 +2121,45 @@
           }
         }
       },
+      "IntegrationSyncActivity": {
+        "required": [
+          "externalId",
+          "occurredAtUtc",
+          "type",
+          "notes",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string"
+          },
+          "occurredAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "IntegrationSyncLogModel": {
         "required": [
           "startedAtUtc",
@@ -2148,13 +2194,20 @@
               "null",
               "string"
             ]
+          },
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntegrationSyncActivity"
+            }
           }
         }
       },
       "IntegrationSyncStatus": {
         "enum": [
           "success",
-          "failed"
+          "failed",
+          "removed"
         ]
       },
       "LoginUserCommand": {

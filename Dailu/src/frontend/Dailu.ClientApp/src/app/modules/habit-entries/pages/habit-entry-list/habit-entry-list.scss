@@ -11,38 +11,7 @@
   }
 }
 
-// ---- Header (same rhythm as the Habits and Dashboard headers) -------------------------------
-.page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: dl.space(16);
-}
-
-.page-title {
-  @include dl.stack(4);
-  min-width: 0;
-
-  h1 {
-    margin: 0;
-    color: var(--p-text-color);
-    font-size: 34px;
-    font-weight: 500;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-
-    @include dl.down(md) {
-      font-size: 28px;
-    }
-  }
-
-  p {
-    margin: 0;
-    color: var(--p-text-muted-color);
-  }
-}
-
+// ---- Header subtitle ----
 .subtitle-mobile {
   display: none;
 }
@@ -57,24 +26,6 @@
   }
 }
 
-.page-actions {
-  display: flex;
-  align-items: center;
-  gap: dl.space(12);
-
-  @include dl.down(lg) {
-    display: none;
-  }
-}
-
-.page-search {
-  width: 280px;
-
-  input {
-    width: 100%;
-  }
-}
-
 // ---- Toolbar -------------------------------------------------------------------------------------
 .toolbar {
   display: flex;
@@ -83,8 +34,21 @@
   gap: dl.space(12);
 }
 
+// Desktop only, like the header search.
+.text-filter {
+  width: 200px;
+
+  input {
+    width: 100%;
+  }
+
+  @include dl.down(lg) {
+    display: none;
+  }
+}
+
 .filter {
-  width: 240px;
+  width: 180px;
 
   @include dl.down(md) {
     display: none;

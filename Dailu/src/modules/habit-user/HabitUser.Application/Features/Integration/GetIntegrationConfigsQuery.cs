@@ -36,13 +36,15 @@ public sealed class GetIntegrationConfigsQueryHandler(
 
         var lastSyncs = await dbContext
             .IntegrationSyncLogs.AsNoTracking()
-            .Where(x => configIds.Contains(x.IntegrationConfigId))
-            .GroupBy(x => x.IntegrationConfigId)
+            .Where(x =>
+                x.IntegrationConfigId != null && configIds.Contains(x.IntegrationConfigId.Value)
+            )
+            .GroupBy(x => x.IntegrationConfigId!.Value)
             .Select(g =>
                 g.OrderByDescending(x => x.StartedAtUtc)
                     .Select(x => new
                     {
-                        x.IntegrationConfigId,
+                        IntegrationConfigId = x.IntegrationConfigId!.Value,
                         Log = new IntegrationSyncLogModel(
                             x.StartedAtUtc,
                             x.FinishedAtUtc,

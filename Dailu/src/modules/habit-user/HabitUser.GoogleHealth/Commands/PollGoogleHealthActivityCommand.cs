@@ -1,4 +1,5 @@
-﻿using HabitUser.Application.Features.Integration.SyncLogs;
+﻿using Dailu.Events.IntegrationEvents;
+using HabitUser.Application.Features.Integration.SyncLogs;
 using HabitUser.Application.Persistence;
 using HabitUser.Domain.Entities;
 using HabitUser.Domain.ValueObjects.IntegrationConfigs;
@@ -38,7 +39,7 @@ public class PollGoogleHealthActivityCommandHandler(
             }
 
             var startedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
-            var activitiesCount = 0;
+            IReadOnlyList<IntegrationActivityItem> activities = [];
             string? errorMessage;
 
             try
@@ -68,7 +69,7 @@ public class PollGoogleHealthActivityCommandHandler(
                     entity.Config = refreshedConfig;
                 }
 
-                activitiesCount = activityResult.ActivitiesCount + stepsResult.ActivitiesCount;
+                activities = [.. activityResult.Activities ?? [], .. stepsResult.Activities ?? []];
 
                 var errors = new[] { activityResult.Result, stepsResult.Result }
                     .Where(r => r.IsFailure)
@@ -90,11 +91,11 @@ public class PollGoogleHealthActivityCommandHandler(
             var finishedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
 
             dbContext.AddSyncLog(
-                entity.Id,
+                entity,
                 startedAtUtc,
                 finishedAtUtc,
                 entity.LastSyncedAtUtc,
-                activitiesCount,
+                activities,
                 errorMessage
             );
 

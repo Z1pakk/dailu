@@ -1,3 +1,4 @@
+using Dailu.Events.IntegrationEvents;
 using HabitUser.Application.Features.Integration.SyncLogs;
 using HabitUser.Application.Persistence;
 using HabitUser.Domain.Entities;
@@ -62,7 +63,7 @@ public sealed class SyncGoogleHealthIntegrationCommandHandler(
             );
         }
 
-        var activitiesCount = 0;
+        IReadOnlyList<IntegrationActivityItem> activities = [];
         string? errorMessage;
 
         try
@@ -92,7 +93,7 @@ public sealed class SyncGoogleHealthIntegrationCommandHandler(
                 entity.Config = refreshedConfig;
             }
 
-            activitiesCount = activityResult.ActivitiesCount + stepsResult.ActivitiesCount;
+            activities = [.. activityResult.Activities ?? [], .. stepsResult.Activities ?? []];
 
             var errors = new[] { activityResult.Result, stepsResult.Result }
                 .Where(r => r.IsFailure)
@@ -114,11 +115,11 @@ public sealed class SyncGoogleHealthIntegrationCommandHandler(
         var finishedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
 
         dbContext.AddSyncLog(
-            entity.Id,
+            entity,
             startedAtUtc,
             finishedAtUtc,
             entity.LastSyncedAtUtc,
-            activitiesCount,
+            activities,
             errorMessage
         );
 
@@ -131,7 +132,7 @@ public sealed class SyncGoogleHealthIntegrationCommandHandler(
 
         return errorMessage is null
             ? Result<SyncGoogleHealthIntegrationCommandResponse>.Success(
-                new SyncGoogleHealthIntegrationCommandResponse(activitiesCount)
+                new SyncGoogleHealthIntegrationCommandResponse(activities.Count)
             )
             : Result<SyncGoogleHealthIntegrationCommandResponse>.Failure(errorMessage);
     }

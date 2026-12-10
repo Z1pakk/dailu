@@ -1,9 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Tooltip } from 'primeng/tooltip';
-import { StreakChip } from '@habits/ui/streak-chip/streak-chip';
+import { PageHeader } from '@layout/page-header/page-header';
 import { CoachButton } from '@shared/ui/coach-button/coach-button';
+import { SyncLogRow } from '@integrations/lib/integration-cards';
 import { IntegrationsFacadeService } from '@integrations/pages/integrations/integrations-facade.service';
 import { IntegrationCard } from '@integrations/pages/integrations/ui/integration-card/integration-card';
 
@@ -12,7 +16,7 @@ const SUGGEST_URL = 'https://github.com/Z1pakk/dailu/issues/new?title=Integratio
 /** Integrations (Figma `77:4462` desktop, `78:4949` mobile). */
 @Component({
   selector: 'app-integrations-page',
-  imports: [Button, Tooltip, StreakChip, CoachButton, IntegrationCard],
+  imports: [NgTemplateOutlet, FormsModule, Button, ToggleSwitch, Tooltip, PageHeader, CoachButton, IntegrationCard],
   providers: [IntegrationsFacadeService],
   templateUrl: './integrations-page.html',
   styleUrl: './integrations-page.scss',
@@ -33,5 +37,11 @@ export class IntegrationsPage implements OnInit {
       return;
     }
     this.facade.init();
+  }
+
+  protected onToggleRow(event: Event, row: SyncLogRow): void {
+    if ((event.target as HTMLDetailsElement).open) {
+      this.facade.refreshMatches(row);
+    }
   }
 }

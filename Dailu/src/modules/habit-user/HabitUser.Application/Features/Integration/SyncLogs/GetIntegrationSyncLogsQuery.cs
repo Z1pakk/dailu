@@ -8,7 +8,11 @@ using SharedKernel.User;
 
 namespace HabitUser.Application.Features.Integration.SyncLogs;
 
-public sealed record GetIntegrationSyncLogsQuery(IntegrationProvider Provider, int Take)
+public sealed record GetIntegrationSyncLogsQuery(
+    IntegrationProvider Provider,
+    int Take,
+    bool IncludeEmpty
+)
     : IQuery<Result<GetIntegrationSyncLogsQueryResponse>>
 {
     public const int DefaultTake = 10;
@@ -33,8 +37,13 @@ public sealed class GetIntegrationSyncLogsQueryHandler(
         var logs = await dbContext
             .IntegrationSyncLogs.AsNoTracking()
             .Where(x =>
-                x.IntegrationConfig.HabitUser.IdentityUserId == userId
-                && x.IntegrationConfig.Provider == request.Provider
+                x.HabitUser.IdentityUserId == userId
+                && x.Provider == request.Provider
+                && (
+                    request.IncludeEmpty
+                    || x.Status != IntegrationSyncStatus.Success
+                    || x.ActivitiesCount > 0
+                )
             )
             .OrderByDescending(x => x.StartedAtUtc)
             .Take(take)
@@ -44,7 +53,10 @@ public sealed class GetIntegrationSyncLogsQueryHandler(
                 x.Status,
                 x.ActivitiesCount,
                 x.ErrorMessage
-            ))
+            )
+            {
+                Activities = x.Activities,
+            })
             .ToListAsync(cancellationToken);
 
         return Result<GetIntegrationSyncLogsQueryResponse>.Success(

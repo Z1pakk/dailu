@@ -82,8 +82,11 @@ public sealed class GoogleHealthStepsService(
 
         // Every total is sent above, so a habit created mid-day still gets today's steps, but only
         // the ones that moved since the last sync count as new activity.
-        var changedCount = stepsResult.Value.Steps.Count(s => IsChanged(s, config.LastSteps));
-        if (changedCount == 0)
+        var changedIds = stepsResult
+            .Value.Steps.Where(s => IsChanged(s, config.LastSteps))
+            .Select(s => BuildStepsExternalId(identityUserId, s.Date))
+            .ToHashSet();
+        if (changedIds.Count == 0)
         {
             return new GoogleHealthPollResult(Result.Success(), stepsResult.Value.RefreshedConfig);
         }
@@ -94,7 +97,11 @@ public sealed class GoogleHealthStepsService(
             LastSteps = new GoogleHealthStepsSnapshot(latest.Date, latest.StepCount),
         };
 
-        return new GoogleHealthPollResult(Result.Success(), updatedConfig, changedCount);
+        return new GoogleHealthPollResult(
+            Result.Success(),
+            updatedConfig,
+            steps.Where(s => changedIds.Contains(s.ExternalId)).ToList()
+        );
     }
 
     private static bool IsChanged(GoogleHealthStepsModel steps, GoogleHealthStepsSnapshot? last)

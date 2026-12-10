@@ -15,7 +15,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { Button } from 'primeng/button';
 import { SelectButton } from 'primeng/selectbutton';
-import { Tooltip } from 'primeng/tooltip';
 import { HabitFetchHabits } from '@habits/state/habit.action';
 import { HabitStateSelectors } from '@habits/state/habit.selector';
 import { HabitModel } from '@habits/models/habit.model';
@@ -41,7 +40,7 @@ import { PercentPositionDirective } from '@shared/directives/percent-position.di
 import { localDay } from '@shared/lib/date/local-day';
 import { CoachButton } from '@shared/ui/coach-button/coach-button';
 import { HabitDrawer } from '@habits/ui/habit-drawer/habit-drawer';
-import { StreakChip } from '@habits/ui/streak-chip/streak-chip';
+import { PageHeader } from '@layout/page-header/page-header';
 import { HabitRow, HabitRowView } from '@habits/pages/habit-list/ui/habit-row/habit-row';
 
 /** Which habit the drawer edits; `habit: null` creates a new one. */
@@ -62,11 +61,10 @@ function sortByTimeOfDay(habits: readonly HabitModel[]): HabitModel[] {
     FormsModule,
     Button,
     SelectButton,
-    Tooltip,
     CoachButton,
     HabitDrawer,
     HabitRow,
-    StreakChip,
+    PageHeader,
     PercentPositionDirective,
     AnyTimeLane,
   ],

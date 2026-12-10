@@ -1,3 +1,4 @@
+using Dailu.Events.IntegrationEvents;
 using HabitUser.Application.Features.Integration.SyncLogs;
 using HabitUser.Application.Persistence;
 using HabitUser.Domain.Entities;
@@ -37,7 +38,7 @@ public sealed class PollStravaActivityCommandHandler(
             }
 
             var startedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
-            var activitiesCount = 0;
+            IReadOnlyList<IntegrationActivityItem> activities = [];
             string? errorMessage;
 
             try
@@ -54,7 +55,7 @@ public sealed class PollStravaActivityCommandHandler(
                     entity.Config = stravaResult.RefreshedConfig;
                 }
 
-                activitiesCount = stravaResult.ActivitiesCount;
+                activities = stravaResult.Activities ?? [];
                 errorMessage = stravaResult.Result.IsFailure ? stravaResult.Result.Error : null;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -66,11 +67,11 @@ public sealed class PollStravaActivityCommandHandler(
             var finishedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
 
             dbContext.AddSyncLog(
-                entity.Id,
+                entity,
                 startedAtUtc,
                 finishedAtUtc,
                 entity.LastSyncedAtUtc,
-                activitiesCount,
+                activities,
                 errorMessage
             );
 

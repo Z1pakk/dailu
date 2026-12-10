@@ -16,6 +16,7 @@ const sync = (finishedMinutesAgo: number, status: 'success' | 'failed' = 'succes
   status,
   activitiesCount: 3,
   errorMessage: status === 'failed' ? 'boom' : null,
+  activities: [],
 });
 
 describe('integrationView', () => {

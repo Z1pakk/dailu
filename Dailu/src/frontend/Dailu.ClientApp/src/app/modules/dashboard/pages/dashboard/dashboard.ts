@@ -9,8 +9,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { format } from 'date-fns/format';
-import { Button, ButtonDirective } from 'primeng/button';
-import { Tooltip } from 'primeng/tooltip';
+import { ButtonDirective } from 'primeng/button';
 import { HabitGetHabits } from '@habits/state/habit.action';
 import { HabitStateSelectors } from '@habits/state/habit.selector';
 import {
@@ -41,7 +40,7 @@ import { MilestonesCard } from './ui/milestones-card/milestones-card';
 import { RecentActivityCard } from './ui/recent-activity-card/recent-activity-card';
 import { AiInsightsCard } from './ui/ai-insights-card/ai-insights-card';
 import { CoachButton } from '@shared/ui/coach-button/coach-button';
-import { StreakChip } from '@habits/ui/streak-chip/streak-chip';
+import { PageHeader } from '@layout/page-header/page-header';
 import { streakSummary } from '@habits/lib/habit-streaks';
 import { anyTimeLane } from '@habits/lib/habit-today';
 
@@ -52,9 +51,7 @@ const MOBILE_QUERY = '(max-width: 767.98px)';
   selector: 'app-dashboard',
   imports: [
     RouterLink,
-    Button,
     ButtonDirective,
-    Tooltip,
     TodayCard,
     StreakCard,
     ConsistencyCard,
@@ -63,7 +60,7 @@ const MOBILE_QUERY = '(max-width: 767.98px)';
     RecentActivityCard,
     AiInsightsCard,
     CoachButton,
-    StreakChip,
+    PageHeader,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',

@@ -1,30 +1,21 @@
 @let summary = $summary();
-<header class="page-header">
-  <div class="page-title">
-    <h1>Tags</h1>
-    <p class="dl-body subtitle-desktop">Group habits and see how each area of life is going</p>
-    <p class="dl-body subtitle-mobile">
-      {{ summary.tags }} {{ summary.tags === 1 ? 'tag' : 'tags' }} · {{ summary.habits }} {{ summary.habits === 1 ? 'habit' : 'habits' }}
-    </p>
-  </div>
+<app-page-header heading="Tags">
+  <span subtitle class="subtitle-desktop">Group habits and see how each area of life is going</span>
+  <span subtitle class="subtitle-mobile">
+    {{ summary.tags }} {{ summary.tags === 1 ? 'tag' : 'tags' }} · {{ summary.habits }} {{ summary.habits === 1 ? 'habit' : 'habits' }}
+  </span>
+  <p-button actions icon="pi pi-plus" label="New tag" (onClick)="newTag()" />
+</app-page-header>
 
-  <div class="page-actions">
-    <span class="page-search">
-      <p-iconfield>
-        <p-inputicon styleClass="pi pi-search" />
-        <input pInputText type="search" placeholder="Search tags…" aria-label="Search tags"
-               [ngModel]="$query()" (ngModelChange)="$query.set($event)" />
-      </p-iconfield>
-    </span>
-    <app-streak-chip />
-    <!-- Notifications have no backend yet. -->
-    <span pTooltip="Coming soon" tooltipPosition="bottom">
-      <p-button icon="pi pi-bell" [rounded]="true" [outlined]="true" severity="secondary"
-                ariaLabel="Notifications" [disabled]="true" />
-    </span>
-    <p-button icon="pi pi-plus" label="New tag" (onClick)="newTag()" />
-  </div>
-</header>
+<div class="toolbar">
+  <span class="text-filter">
+    <p-iconfield>
+      <p-inputicon styleClass="pi pi-filter" />
+      <input pInputText type="search" placeholder="Filter tags…" aria-label="Filter tags"
+             [ngModel]="$query()" (ngModelChange)="$query.set($event)" />
+    </p-iconfield>
+  </span>
+</div>
 
 <div class="tag-grid">
   @for (card of $cards(); track card.id) {

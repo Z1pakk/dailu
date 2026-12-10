@@ -82,7 +82,7 @@ public sealed class GoogleHealthActivityService(
         return new GoogleHealthPollResult(
             Result.Success(),
             activitiesResult.Value.RefreshedConfig,
-            activities.Count
+            activities
         );
     }
 

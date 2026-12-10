@@ -13,7 +13,7 @@ import { HabitEntryStateSelectors } from '@habit-entries/state/habit-entry.selec
 import { entryFeed, EntrySourceFilter, FeedRow } from '@habit-entries/lib/entry-feed';
 import { HabitGetHabits } from '@habits/state/habit.action';
 import { HabitStateSelectors } from '@habits/state/habit.selector';
-import { StreakChip } from '@habits/ui/streak-chip/streak-chip';
+import { PageHeader } from '@layout/page-header/page-header';
 import { CoachButton } from '@shared/ui/coach-button/coach-button';
 import { LogEntryDrawer } from '@habit-entries/ui/log-entry-drawer/log-entry-drawer';
 import { LogEntryPrefill } from '@habit-entries/ui/log-entry-drawer/log-entry-facade.service';
@@ -27,7 +27,7 @@ const EARLIER_STEP = 7;
 /** Entries (Figma `76:4323` desktop, `78:4604` mobile). */
 @Component({
   selector: 'app-habit-entry-list',
-  imports: [FormsModule, Button, IconField, InputIcon, InputText, Select, SelectButton, Tooltip, StreakChip, CoachButton, LogEntryDrawer],
+  imports: [FormsModule, Button, IconField, InputIcon, InputText, Select, SelectButton, Tooltip, PageHeader, CoachButton, LogEntryDrawer],
   templateUrl: './habit-entry-list.html',
   styleUrl: './habit-entry-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

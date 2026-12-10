@@ -1,22 +1,10 @@
 @let counts = $counts();
-<header class="page-header">
-  <div class="page-title">
-    <h1>Habits</h1>
-    <p class="dl-body">
-      {{ counts.all }} habits · {{ counts.auto }} auto-checked<span class="by-you"> · {{ counts.manual }} by you</span>
-    </p>
-  </div>
-
-  <div class="page-actions">
-    <!-- Notifications have no backend yet: placeholder. -->
-    <app-streak-chip />
-    <span pTooltip="Coming soon" tooltipPosition="bottom">
-      <p-button icon="pi pi-bell" [rounded]="true" [outlined]="true" severity="secondary"
-                ariaLabel="Notifications" [disabled]="true" />
-    </span>
-    <p-button icon="pi pi-plus" label="New habit" (onClick)="openDrawer(null)" />
-  </div>
-</header>
+<app-page-header heading="Habits">
+  <span subtitle>
+    {{ counts.all }} habits · {{ counts.auto }} auto-checked<span class="by-you"> · {{ counts.manual }} by you</span>
+  </span>
+  <p-button actions icon="pi pi-plus" label="New habit" (onClick)="openDrawer(null)" />
+</app-page-header>
 
 <div class="toolbar">
   <p-selectbutton [options]="$filterOptions()" optionLabel="label" optionValue="value" [allowEmpty]="false"

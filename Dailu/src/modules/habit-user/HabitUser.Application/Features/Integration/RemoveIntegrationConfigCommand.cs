@@ -1,3 +1,4 @@
+using HabitUser.Application.Features.Integration.SyncLogs;
 using HabitUser.Application.Persistence;
 using HabitUser.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,8 @@ public sealed record RemoveIntegrationConfigCommand(IntegrationProvider Provider
 
 public sealed class RemoveIntegrationConfigCommandHandler(
     IHabitUserDbContext dbContext,
-    ICurrentUserService currentUserService
+    ICurrentUserService currentUserService,
+    TimeProvider timeProvider
 ) : ICommandHandler<RemoveIntegrationConfigCommand, Result>
 {
     public async ValueTask<Result> Handle(
@@ -29,6 +31,8 @@ public sealed class RemoveIntegrationConfigCommandHandler(
 
         if (existing is not null)
         {
+            // The sync history stays (the FK is set to null); this row shows where it stopped.
+            dbContext.AddRemovedLog(existing, timeProvider.GetUtcNow().UtcDateTime);
             dbContext.IntegrationConfigs.Remove(existing);
             await dbContext.SaveChangesAsync(cancellationToken);
         }
