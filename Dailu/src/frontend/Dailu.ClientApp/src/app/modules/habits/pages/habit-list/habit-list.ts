@@ -42,7 +42,6 @@ import { localDay } from '@shared/lib/date/local-day';
 import { CoachButton } from '@shared/ui/coach-button/coach-button';
 import { HabitDrawer } from '@habits/ui/habit-drawer/habit-drawer';
 import { StreakChip } from '@habits/ui/streak-chip/streak-chip';
-import { GlobalSearch } from '@search/ui/global-search/global-search';
 import { HabitRow, HabitRowView } from '@habits/pages/habit-list/ui/habit-row/habit-row';
 
 /** Which habit the drawer edits; `habit: null` creates a new one. */
@@ -63,7 +62,6 @@ function sortByTimeOfDay(habits: readonly HabitModel[]): HabitModel[] {
     FormsModule,
     Button,
     SelectButton,
-    GlobalSearch,
     Tooltip,
     CoachButton,
     HabitDrawer,

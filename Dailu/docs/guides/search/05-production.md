@@ -1,7 +1,7 @@
 # Phase 5: production with a self-hosted embedding model
 
-Goal: semantic search works in production, with `nomic-embed-text` running in an Ollama
-container on the same server as the API. Existing habits, tags, and entry notes get indexed,
+Goal: semantic search works in production, with `nomic-embed-text` running in its own Ollama
+service in Dokploy, on the same server as the API. Existing habits, tags, and entry notes get indexed,
 and a model change can be re-indexed with one switch.
 
 Do this after phases 1–3 work locally. It has no new search logic. It covers deployment config,
@@ -23,15 +23,24 @@ database dump works in prod, and you never re-index because of deployment. Chat 
 it stays on a hosted provider (see the [ai-coach production phase](../ai-coach/04-production.md)).
 
 ```
- Dokploy server (compose network "default")
- ┌──────────────────────────────────────────────────────────────────────┐
- │  dailu-api ──HTTP :11434──► dailu-ollama  (nomic-embed-text, no port) │
- │     │                           ▲                                    │
- │     │                  dailu-ollama-init (one-shot: ollama pull)     │
- │     └──► Postgres (pgvector + pg_trgm)    RabbitMQ                    │
- └──────────────────────────────────────────────────────────────────────┘
+ Dokploy server (shared overlay network "dokploy-network")
+ ┌───────────────────────────────────────────────────────────────────────┐
+ │  [compose: api] dailu-api ──HTTP :11434──► dailu-ollama (alias)        │
+ │       │                                                                │
+ │       │        [compose: ollama]  ollama  (nomic-embed-text, no port)  │
+ │       │                              ▲                                 │
+ │       │                          ollama-init (one-shot: ollama pull)   │
+ │       │                                                                │
+ │       ├──► [db] Postgres (pgvector/pgvector:pg18)                      │
+ │       └──► RabbitMQ                                                    │
+ └───────────────────────────────────────────────────────────────────────┘
           dailu-api ──HTTPS──► api.groq.com (chat only)
 ```
+
+Ollama is a **separate Dokploy Compose service**, like Postgres and RabbitMQ, not part of the
+API's compose file. It deploys and restarts on its own, so redeploying the API never touches the
+loaded model. Its compose also has a one-shot init container that pulls the model on every
+deploy. The API reaches it over `dokploy-network` by a fixed network alias, `dailu-ollama`.
 
 ---
 
@@ -57,6 +66,9 @@ Add these under `dailu-api.environment` in `docker-compose.override.prod.yml`:
       Ai__Chat__ApiKey: ${AI_CHAT_API_KEY:-}
 ```
 
+- **Where does `dailu-ollama` come from?** It's a network alias that the Ollama compose
+  (Step 5.2) puts on `dokploy-network`. That makes it a fixed host name, so the default works
+  and `OLLAMA_ENDPOINT` only needs setting if you ever move Ollama somewhere else.
 - **Why `Chat` too?** `search` has its own `AiOptions` that includes `Chat` (phase 1's
   per-module decision), and it's `[Required]`. Nothing in `search` calls chat until phase 4,
   but the values still have to be valid.
@@ -67,32 +79,45 @@ Add these under `dailu-api.environment` in `docker-compose.override.prod.yml`:
 
 ---
 
-## Step 5.2: Ollama container and the model pull
+## Step 5.2: Ollama as its own Dokploy Compose service
 
 ### Check the database first
 
-Production uses an external `DB_HOST`, not the dev `pgvector/pgvector` image. The search
-migration needs both extensions, so run this on the prod database:
+Production Postgres is a Dokploy database service whose Docker image is
+`pgvector/pgvector:pg18`. That image ships both extensions. The search migration runs
+`CREATE EXTENSION IF NOT EXISTS` for `vector` and `pg_trgm`.
+
+**Extensions are per database, not per server.** Run the check while connected to the **app
+database** (the `POSTGRES_DB` value), not the default `postgres` database:
 
 ```sql
+SELECT current_database();
 SELECT name, installed_version FROM pg_available_extensions WHERE name IN ('vector', 'pg_trgm');
 ```
 
-Both rows must exist. `pg_trgm` ships with every Postgres. `vector` doesn't, so if it's missing,
-the database needs the pgvector image or package before you deploy.
+| Result | Meaning |
+|---|---|
+| both rows have a version | ready |
+| rows exist, `installed_version` is NULL | files are there, but no `CREATE EXTENSION` in this database yet. The migration does it, or you run it yourself |
+| no `vector` row | the image is not pgvector. Change the Docker image of the Dokploy Postgres service, keeping the same major version, then redeploy |
 
-### The Ollama server
+In DataGrip, set **Properties → General → Database** to the app database, so consoles don't
+open in `postgres` and show a misleading NULL. Once `search.search_index` exists, `vector` is
+definitely installed, because Postgres can't create the `embedding vector(768)` column without it.
 
-Add to `docker-compose.override.prod.yml`:
+### Create the Ollama compose
+
+In the Dokploy project: **Create Service → Compose**, provider **Raw**, and paste:
 
 ```yaml
-  dailu-ollama:
+services:
+  ollama:
     image: ollama/ollama:<pinned-version>    # check Docker Hub; never :latest in prod
     restart: unless-stopped
     environment:
       OLLAMA_KEEP_ALIVE: "-1"                # keep the model in memory
     volumes:
-      - dailu_ollama_data:/root/.ollama
+      - ollama_data:/root/.ollama
     mem_limit: 1536m
     healthcheck:
       test: ["CMD", "ollama", "list"]
@@ -100,53 +125,87 @@ Add to `docker-compose.override.prod.yml`:
       timeout: 5s
       retries: 3
     networks:
-      - default                              # NOT dokploy-network, and no "ports:"
+      default:                               # so ollama-init can reach it as "ollama"
+      dokploy-network:
+        aliases: [dailu-ollama]              # fixed host name for the API
+
+  ollama-init:
+    image: ollama/ollama:<same-pinned-version>
+    restart: "no"
+    environment:
+      OLLAMA_HOST: http://ollama:11434       # the CLI talks to the server container
+    entrypoint: ["ollama", "pull", "nomic-embed-text"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+volumes:
+  ollama_data:
+
+networks:
+  dokploy-network:
+    external: true
 ```
 
-- **No `ports:` and no `dokploy-network`.** Ollama's HTTP API has **no authentication**. Anyone who
-  can reach port 11434 can pull models, delete models, or use your CPU. Only containers on
-  the compose network should reach it, and `dailu-api` is already on `default`.
+Don't add a domain and don't add `ports:`. Deploy.
+
+- **No domain and no `ports:`.** Ollama's HTTP API has **no authentication**. Anyone who
+  can reach port 11434 can pull models, delete models, or use your CPU. Without a domain or
+  published port it's reachable only from containers on `dokploy-network`. That's wider than a
+  compose-only `default` network, because every Dokploy service on the server can reach it. On a
+  server that runs only your own services, that's acceptable. Never add a domain to it.
+- **The `dailu-ollama` alias.** Dokploy names containers itself, and the plain service name
+  `ollama` is too generic on a shared network. The alias gives the API one stable, unique host
+  name. Don't use `container_name`, because Dokploy's logs and monitoring expect their own names.
+- **Isolated deployments.** If you turn this Dokploy option on for the compose, check afterwards
+  that `dokploy-network` is still attached and that `dailu-ollama` still resolves from the API.
 - **`OLLAMA_KEEP_ALIVE=-1`.** By default Ollama unloads a model after 5 idle minutes, so
   the first search after a quiet period waits about a second while it loads again. The model
   is small enough to keep in memory.
 - **`mem_limit`.** Postgres, RabbitMQ, the API, and Ollama share one machine. The limit stops
-  a misbehaving Ollama from starving the database.
+  a misbehaving Ollama from starving the database. `nomic-embed-text` needs about 300 MB.
 - **Pin the version.** Ollama's API has changed between versions before. You want upgrades
   to be deliberate.
+- **Why a separate service?** It has its own lifecycle. Redeploying the API (frequent) doesn't
+  restart Ollama (rare), and the model stays loaded. The cost: `depends_on` can't reach across
+  Dokploy services, so the API can start while Ollama is down or still pulling. That's fine,
+  because the health check (Step 5.3) reports it and failed embeddings retry through RabbitMQ.
 
-### Pulling the model: a one-shot init container
+### How the model pull works
 
 A fresh volume has no models in it. Without the pull, every embedding call fails with
-`404 model "nomic-embed-text" not found`. Running `docker exec ... ollama pull` by hand works
-once, but it's easy to forget on a rebuilt server. Let compose do it on every deploy:
+`404 model "nomic-embed-text" not found`. Pulling by hand works once, but it's easy to forget on a
+rebuilt server, so `ollama-init` does it on every deploy:
 
-```yaml
-  dailu-ollama-init:
-    image: ollama/ollama:<same-pinned-version>
-    restart: "no"
-    environment:
-      OLLAMA_HOST: http://dailu-ollama:11434   # the CLI talks to the server container
-    entrypoint: ["ollama", "pull", "nomic-embed-text"]
-    depends_on:
-      dailu-ollama:
-        condition: service_healthy
+- Dokploy deploys by running `docker compose up`, so `ollama-init` runs each time.
+- `depends_on: condition: service_healthy` makes it wait until the server answers `ollama list`.
+- The `ollama` CLI is only a client. With `OLLAMA_HOST` set, it asks the **server** container to
+  pull, so the model ends up in the server's `ollama_data` volume, not in the init container.
+- On later deploys the model is already there, so the pull finishes in about a second and exits 0.
+
+**Check the init logs after the first deploy.** If the pull fails (no internet, a typo in the
+model name), Dokploy can still show the compose as deployed. In the compose's **Logs**, pick
+`ollama-init`: it should end with `success`. The Step 5.3 health check also shows
+`"ollama":"Degraded"` while the model is missing, so it doesn't fail silently.
+
+### Point the API at it
+
+`dailu-api` is already on `dokploy-network` (it reaches Postgres and RabbitMQ that way), and the
+Step 5.1 default `http://dailu-ollama:11434` matches the alias. No env change is needed. To
+check it, run this from the API container's terminal:
+
+```bash
+curl http://dailu-ollama:11434/api/tags     # lists nomic-embed-text
 ```
 
-The `ollama` CLI is only a client. With `OLLAMA_HOST` set, it asks the **server** container to
-pull, so the model ends up in the server's volume. On later deploys the pull sees the model is
-already there and finishes in a second.
+**Remove the old in-compose Ollama** if it's still in `docker-compose.override.prod.yml`:
+the `dailu-ollama` (and any `dailu-ollama-init`) service, the `dailu_ollama_data` entry under
+`volumes:`, and any `depends_on` on them in `dailu-api`. Do this first. While the old service is
+still in the API's compose, the API resolves `dailu-ollama` to that old container on its own
+`default` network, not to the new one. After the new service works, delete the orphaned old volume on the server
+(`docker volume ls`, then `docker volume rm <name>`).
 
-Then make the API wait for it, in `dailu-api`:
-
-```yaml
-    depends_on:
-      dailu-ollama-init:
-        condition: service_completed_successfully
-```
-
-Add `dailu_ollama_data:` to the file's `volumes:` section.
-
-**Dev (optional):** keep the natively installed Ollama from phase 1, or add the same
+**Dev (optional):** keep the natively installed Ollama from phase 1, or add an `ollama`
 service to `docker-compose.yml` with `ports: ["11434:11434"]`. Publishing the port is fine on
 your machine, never in prod.
 
@@ -299,11 +358,12 @@ idempotent, but every restart would republish every record for nothing.
 
 ## Step 5.6: Rollout
 
-1. In Dokploy, set `AI_CHAT_API_KEY` and `SEARCH_BACKFILL_ON_STARTUP=true`. Deploy.
-2. Check that `dailu-ollama-init` exited with code 0 and that `/api/health/ready` shows `"ollama":"Healthy"`.
-3. Watch the search queue in the RabbitMQ management UI. It fills, then drains.
-4. Run the progress query below. The counts should match your data.
-5. Set `SEARCH_BACKFILL_ON_STARTUP=false` and redeploy.
+1. Deploy the Ollama compose (Step 5.2). Check that `ollama-init` logged `success` and exited 0.
+2. In the API compose in Dokploy, set `AI_CHAT_API_KEY` and `SEARCH_BACKFILL_ON_STARTUP=true`. Deploy.
+3. Check that `/api/health/ready` shows `"ollama":"Healthy"`.
+4. Watch the search queue in the RabbitMQ management UI. It fills, then drains.
+5. Run the progress query below. The counts should match your data.
+6. Set `SEARCH_BACKFILL_ON_STARTUP=false` and redeploy.
 
 ```sql
 SELECT entity_type, embedding_model, count(*)
@@ -314,8 +374,9 @@ GROUP BY 1, 2;
 ### Changing the embedding model later
 
 1. **Same size (768):** add a branch to `IEmbeddingTextFormatter` if the new model uses
-   different prefixes (or none), set `AI_EMBEDDINGS_MODEL`, update the `ollama pull` model in
-   `dailu-ollama-init`, then repeat the rollout. During the re-index, the semantic leg
+   different prefixes (or none), change the model in `ollama-init`'s
+   `entrypoint` in the Ollama compose and redeploy it, set `AI_EMBEDDINGS_MODEL`, then repeat the
+   rollout. During the re-index, the semantic leg
    only returns rows already on the new model (it filters on `embedding_model`). Text matching
    keeps finding everything. The progress query shows both model names until the old one
    disappears.
@@ -329,9 +390,11 @@ GROUP BY 1, 2;
 
 1. `docker compose -f docker-compose.yml -f docker-compose.override.prod.yml config` (with
    dummy values for the `:?` variables) shows all eight `Ai__*` keys on `dailu-api`.
-2. Run `docker compose -f docker-compose.yml -f docker-compose.override.prod.yml up dailu-ollama dailu-ollama-init`
-   locally. The init container logs `success` and exits 0, and `docker exec <ollama> ollama list` shows
-   `nomic-embed-text`.
+2. In Dokploy, the Ollama compose's `ollama-init` log ends with `success` and the container
+   exited 0. In the `ollama` container's terminal, `ollama list` shows `nomic-embed-text`. From the
+   API container, `curl http://dailu-ollama:11434/api/tags` lists it too. Redeploy the Ollama
+   compose: the init container finishes in seconds, without downloading again. From outside
+   the server, port 11434 is **not** reachable.
 3. Locally, `curl /api/health/ready` shows `"ollama":"Healthy"`. Stop Ollama and run it again. Now it shows
    `"ollama":"Degraded"`, the overall status is `Degraded`, and the HTTP status is still **200**.
 4. With `SearchBackfill:RunOnStartup=true` in user secrets, start the API. The progress query

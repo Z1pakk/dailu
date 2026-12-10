@@ -41,6 +41,14 @@ services:
       RabbitMq__VirtualHost: ${RABBITMQ_VHOST:-dailu}
       RabbitMq__UserName: ${RABBITMQ_API_USER:-dailu-api}
       RabbitMq__Password: ${RABBITMQ_API_PASSWORD:?RABBITMQ_API_PASSWORD is required}
+      Ai__Embeddings__Provider: ollama
+      Ai__Embeddings__Endpoint: ${OLLAMA_ENDPOINT:-http://dailu-ollama:11434}
+      Ai__Embeddings__Model: ${AI_EMBEDDINGS_MODEL:-nomic-embed-text}
+      Ai__Embeddings__Dimensions: 768
+      Ai__Chat__Provider: openai-compatible
+      Ai__Chat__Endpoint: https://api.groq.com/openai/v1
+      Ai__Chat__Model: ${AI_CHAT_MODEL:-openai/gpt-oss-120b}
+      Ai__Chat__ApiKey: ${AI_CHAT_API_KEY:-}
     # The aspnet image has no curl/wget, so probe over bash's /dev/tcp. Liveness only:
     # a DB or broker outage shouldn't mark the API unhealthy - that's /api/health/ready's job.
     healthcheck:

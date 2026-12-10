@@ -9,7 +9,7 @@ import { ThemeToggle } from '@shared/ui/theme-toggle/theme-toggle';
 import { AVATAR_TOKENS, injectCurrentUser } from '../main-nav';
 import { StreakChip } from '@habits/ui/streak-chip/streak-chip';
 
-/** Mobile top bar (Figma `55:3098` top): logo, theme, bell placeholder, avatar menu. */
+/** Mobile top bar (Figma `55:3098` top): logo, search link, theme, bell placeholder, avatar menu. */
 @Component({
   selector: 'app-main-mobile-bar',
   imports: [RouterLink, Avatar, Button, Menu, Tooltip, RingLogo, ThemeToggle, StreakChip],

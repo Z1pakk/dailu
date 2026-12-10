@@ -20,6 +20,15 @@
   gap: dl.space(8);
 }
 
+.mb-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--p-text-color);
+}
+
 .mb-avatar {
   display: inline-flex;
   padding: 0;

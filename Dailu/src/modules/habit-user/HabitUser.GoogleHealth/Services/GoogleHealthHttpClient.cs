@@ -127,7 +127,10 @@ public sealed class GoogleHealthHttpClient(
         );
     }
 
-    private sealed record TokenFetchResult<T>(T Value, GoogleHealthIntegrationConfig? RefreshedConfig);
+    private sealed record TokenFetchResult<T>(
+        T Value,
+        GoogleHealthIntegrationConfig? RefreshedConfig
+    );
 
     // Ensures the access token is valid before calling `fetch`, refreshing it up front if it's
     // already known to be expired, and retrying once more on a 401 in case it was revoked early.
@@ -179,7 +182,9 @@ public sealed class GoogleHealthHttpClient(
             return Result<TokenFetchResult<T>>.Failure(result.Error);
         }
 
-        return Result<TokenFetchResult<T>>.Success(new TokenFetchResult<T>(result.Value, refreshedConfig));
+        return Result<TokenFetchResult<T>>.Success(
+            new TokenFetchResult<T>(result.Value, refreshedConfig)
+        );
     }
 
     private async Task<GoogleHealthIntegrationConfig?> TryRefreshAsync(
@@ -195,7 +200,10 @@ public sealed class GoogleHealthHttpClient(
 
         return new GoogleHealthIntegrationConfig(
             tokens.AccessToken,
-            tokens.RefreshToken,
+            // Google usually omits refresh_token when refreshing; the stored one stays valid.
+            string.IsNullOrEmpty(tokens.RefreshToken)
+                ? config.RefreshToken
+                : tokens.RefreshToken,
             tokens.ExpiresAtUtc
         );
     }
@@ -440,7 +448,9 @@ public sealed class GoogleHealthHttpClient(
             }
 
             var steps = raw
-                .RollupDataPoints.Where(dp => dp.Steps is not null && dp.CivilStartTime?.Date is not null)
+                .RollupDataPoints.Where(dp =>
+                    dp.Steps is not null && dp.CivilStartTime?.Date is not null
+                )
                 .Select(dp => new GoogleHealthStepsModel(
                     Date: new DateOnly(
                         dp.CivilStartTime!.Date!.Year,
