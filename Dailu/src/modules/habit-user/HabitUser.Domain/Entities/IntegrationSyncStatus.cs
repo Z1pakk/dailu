@@ -10,4 +10,8 @@ public enum IntegrationSyncStatus
 
     [JsonStringEnumMemberName("failed")]
     Failed = 1,
+
+    /// <summary>Not a sync: marks the moment the user disconnected the integration.</summary>
+    [JsonStringEnumMemberName("removed")]
+    Removed = 2,
 }

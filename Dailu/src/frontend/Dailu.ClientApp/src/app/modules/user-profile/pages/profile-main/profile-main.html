@@ -3,35 +3,22 @@
       (ngSubmit)="save()"
       autocomplete="off"
       novalidate>
-  <header class="page-header">
-    <div class="page-title">
-      <h1>Profile</h1>
-      <p class="dl-body">Your account and preferences</p>
-    </div>
-
-    <div class="page-actions">
-      <app-streak-chip />
-      <span pTooltip="Coming soon" tooltipPosition="bottom">
-        <p-button icon="pi pi-bell"
-                  [rounded]="true"
-                  [outlined]="true"
-                  severity="secondary"
-                  ariaLabel="Notifications"
-                  [disabled]="true" />
-      </span>
-      <p-button label="Cancel"
-                type="button"
-                variant="text"
-                severity="secondary"
-                [disabled]="$isLoading() || profileForm.pristine"
-                (onClick)="cancelEdit()" />
-      <p-button label="Save changes"
-                icon="pi pi-check"
-                type="submit"
-                [loading]="$isLoading()"
-                [disabled]="$isLoading() || profileForm.pristine" />
-    </div>
-  </header>
+  <app-page-header heading="Profile" [mobileActions]="true">
+    <span subtitle>Your account and preferences</span>
+    <p-button actions
+              label="Cancel"
+              type="button"
+              variant="text"
+              severity="secondary"
+              [disabled]="$isLoading() || profileForm.pristine"
+              (onClick)="cancelEdit()" />
+    <p-button actions
+              label="Save changes"
+              icon="pi pi-check"
+              type="submit"
+              [loading]="$isLoading()"
+              [disabled]="$isLoading() || profileForm.pristine" />
+  </app-page-header>
 
   <div class="profile-grid">
     <section class="profile-card account-card" aria-labelledby="account-heading">

@@ -1,20 +1,8 @@
 @let results = $results();
 @let groups = $groups();
-<header class="page-header">
-  <div class="page-title">
-    <h1>Search</h1>
-    <p class="dl-body">Find any habit, tag or note — by the words you type or by what you mean</p>
-  </div>
-
-  <div class="page-actions">
-    <app-streak-chip />
-    <!-- Notifications have no backend yet. -->
-    <span pTooltip="Coming soon" tooltipPosition="bottom">
-      <p-button icon="pi pi-bell" [rounded]="true" [outlined]="true" severity="secondary"
-                ariaLabel="Notifications" [disabled]="true" />
-    </span>
-  </div>
-</header>
+<app-page-header heading="Search" [showSearch]="false">
+  <span subtitle>Find any habit, tag or note — by the words you type or by what you mean</span>
+</app-page-header>
 
 <div class="search-bar">
   <p-iconfield>

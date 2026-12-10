@@ -8,8 +8,7 @@ import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Tag } from 'primeng/tag';
-import { Tooltip } from 'primeng/tooltip';
-import { StreakChip } from '@habits/ui/streak-chip/streak-chip';
+import { PageHeader } from '@layout/page-header/page-header';
 import { CoachButton } from '@shared/ui/coach-button/coach-button';
 import { SearchApi } from '@search/api/search.api';
 import { SearchEntityType, searchEntityTypes } from '@search/enums/search-entity-type.enum';
@@ -41,7 +40,7 @@ interface FilterOption {
 /** Full results, opened by "Show all" in the top-bar popover (Figma "App · Search · Results"). */
 @Component({
   selector: 'app-search-page',
-  imports: [FormsModule, RouterLink, Button, IconField, InputIcon, InputText, Tag, Tooltip, StreakChip, CoachButton, SearchHighlight],
+  imports: [FormsModule, RouterLink, Button, IconField, InputIcon, InputText, Tag, PageHeader, CoachButton, SearchHighlight],
   templateUrl: './search-page.html',
   styleUrl: './search-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

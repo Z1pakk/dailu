@@ -4,8 +4,9 @@ import { habitStatuses } from '@habits/enums/habit-status.enum';
 import { habitTypes } from '@habits/enums/habit-type.enum';
 import { automationSources } from '@habits/enums/automation-source.enum';
 import { IntegrationSummary } from '@integrations/models/integration-summary.model';
-import { IntegrationSyncLog } from '@integrations/models/integration-sync-log.model';
-import { integrationCards, integrationsSubtitle, syncLogRows } from './integration-cards';
+import { IntegrationSyncActivity, IntegrationSyncLog } from '@integrations/models/integration-sync-log.model';
+import { HabitEntryModel } from '@habit-entries/models/habit-entry.model';
+import { integrationCards, integrationsSubtitle, removedAt, syncLogRows } from './integration-cards';
 
 const NOW = new Date('2026-11-10T14:30:00');
 
@@ -17,8 +18,20 @@ const log = (overrides: Partial<IntegrationSyncLog> = {}): IntegrationSyncLog =>
   status: 'success',
   activitiesCount: 1,
   errorMessage: null,
+  activities: [],
   ...overrides,
 });
+
+const activity = (overrides: Partial<IntegrationSyncActivity> = {}): IntegrationSyncActivity => ({
+  externalId: 'a1',
+  occurredAtUtc: '2026-11-10T09:00:00',
+  type: 'Push',
+  notes: '[Push] dailu: fix login',
+  value: 1,
+  ...overrides,
+});
+
+const entry = (externalId: string | null, habitName: string) => ({ externalId, habitName }) as HabitEntryModel;
 
 const habit = (overrides: Partial<HabitModel> = {}): HabitModel => ({
   id: 'code',
@@ -52,6 +65,17 @@ describe('integration-cards', () => {
         ['strava', false],
         ['google-health', false],
       ]);
+    });
+
+    it('should say when a disconnected provider was removed, until it is connected again', () => {
+      const removed = removedAt({ github: [log({ status: 'removed', startedAtUtc: '2026-11-08T12:00:00' }), log()], strava: [log()] });
+      expect(removed).toEqual({ github: '2026-11-08T12:00:00' });
+      expect(integrationCards([], [], NOW, {}, removed).map((c) => c.account)).toEqual([
+        'Removed 8 Nov',
+        'Not connected',
+        'Not connected',
+      ]);
+      expect(integrationCards([github()], [], NOW, {}, removed)[0]!.account).toBe('Connected');
     });
 
     it('should describe a recent sync as live', () => {
@@ -112,11 +136,12 @@ describe('integration-cards', () => {
             log({ startedAtUtc: minutesAgo(60), status: 'failed', errorMessage: 'token refresh failed' }),
           ],
         },
+        [],
         NOW,
       );
       expect(rows.map((r) => [r.provider, r.badge, r.tone, r.detail])).toEqual([
         ['Strava', 'No new activity', 'muted', '–'],
-        ['GitHub', '2 new activities', 'success', '–'],
+        ['GitHub', '2 new activities', 'success', 'Details were not saved'],
         ['Strava', 'Failed', 'danger', 'token refresh failed'],
       ]);
     });
@@ -124,9 +149,37 @@ describe('integration-cards', () => {
     it('should show the time today and the date before today', () => {
       const rows = syncLogRows(
         { github: [log({ startedAtUtc: '2026-11-10T09:05:00' }), log({ startedAtUtc: '2026-11-08T22:40:00' })] },
+        [],
         NOW,
       );
       expect(rows.map((r) => r.time)).toEqual(['09:05', '8 Nov 22:40']);
+    });
+
+    it('should show what was synced and the habits that got an entry from it', () => {
+      const steps = activity({ externalId: 'google-health-steps-u-2026-11-09', type: 'Steps', notes: null, value: 8240 });
+      const [row] = syncLogRows(
+        { 'google-health': [log({ activitiesCount: 3, activities: [activity(), steps, activity({ externalId: 'a3', notes: null, type: null })] })] },
+        [entry('a1', 'Code'), entry('a1', 'Code'), entry('a1', 'Learn'), entry(steps.externalId, 'Walking'), entry(null, 'Manual')],
+        NOW,
+      );
+      expect(row!.detail).toBe('Code, Learn, Walking');
+      expect(row!.activities.map((a) => [a.time, a.label, a.text, a.habits])).toEqual([
+        ['10 Nov 09:00', 'Push', 'dailu: fix login', ['Code', 'Learn']],
+        ['9 Nov', 'Steps', '8,240', ['Walking']],
+        ['10 Nov 09:00', 'Activity', '', []],
+      ]);
+    });
+
+    it('should say when no habit matched and when a provider was removed', () => {
+      const rows = syncLogRows(
+        { strava: [log({ status: 'removed', activitiesCount: 0 }), log({ startedAtUtc: minutesAgo(9), activities: [activity()] })] },
+        [],
+        NOW,
+      );
+      expect(rows.map((r) => [r.badge, r.detail])).toEqual([
+        ['Removed', 'You disconnected it'],
+        ['1 new activity', 'No habit matched'],
+      ]);
     });
   });
 

@@ -1,3 +1,4 @@
+using Dailu.Events.IntegrationEvents;
 using HabitUser.Application.Features.Integration.SyncLogs;
 using HabitUser.Application.Persistence;
 using HabitUser.Domain.Entities;
@@ -37,7 +38,7 @@ public sealed class PollGithubActivityCommandHandler(
             }
 
             var startedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
-            var activitiesCount = 0;
+            IReadOnlyList<IntegrationActivityItem> activities = [];
             string? errorMessage;
 
             try
@@ -49,7 +50,7 @@ public sealed class PollGithubActivityCommandHandler(
                     cancellationToken
                 );
 
-                activitiesCount = result.ActivitiesCount;
+                activities = result.Activities ?? [];
                 errorMessage = result.Result.IsFailure ? result.Result.Error : null;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -61,11 +62,11 @@ public sealed class PollGithubActivityCommandHandler(
             var finishedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
 
             dbContext.AddSyncLog(
-                entity.Id,
+                entity,
                 startedAtUtc,
                 finishedAtUtc,
                 entity.LastSyncedAtUtc,
-                activitiesCount,
+                activities,
                 errorMessage
             );
 

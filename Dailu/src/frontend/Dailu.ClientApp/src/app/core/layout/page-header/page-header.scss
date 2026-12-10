@@ -1,0 +1,115 @@
+// Shared page header. A page can resize its heading with `--page-heading-size`.
+@use 'dailu' as dl;
+
+:host {
+  display: block;
+  container-type: inline-size; // the search moves to its own row by header width, not screen width
+
+  // Sticky, so the search stays in reach. The padding covers content scrolling under it;
+  // the negative margin keeps that padding out of the page rhythm.
+  @include dl.up(lg) {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    margin-block: calc(-1 * #{dl.space(12)});
+    padding-block: dl.space(12);
+    background: var(--dl-bg-canvas);
+  }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: dl.space(16);
+
+  // Equal side columns centre the search; the actions column never gets narrower than its buttons.
+  @include dl.up(lg) {
+    flex-wrap: nowrap;
+
+    &.has-search {
+      display: grid;
+      grid-template-areas: 'title search actions';
+      grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+    }
+  }
+}
+
+.title {
+  @include dl.stack(4);
+  grid-area: title;
+  min-width: 0;
+
+  h1 {
+    margin: 0;
+    color: var(--p-text-color);
+    font-size: var(--page-heading-size, 34px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+
+    @include dl.down(md) {
+      font-size: var(--page-heading-size, 28px);
+    }
+  }
+
+  p {
+    margin: 0;
+    color: var(--p-text-muted-color);
+  }
+}
+
+.search {
+  grid-area: search;
+
+  @include dl.down(lg) {
+    display: none;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: actions;
+  align-items: center;
+  justify-content: flex-end;
+  gap: dl.space(12);
+
+  @include dl.up(lg) {
+    flex-wrap: nowrap;
+  }
+
+  @include dl.down(lg) {
+    &:not(.is-mobile-visible) {
+      display: none;
+    }
+  }
+
+  @include dl.down(sm) {
+    justify-content: flex-start;
+    width: 100%;
+  }
+}
+
+.desktop-only {
+  @include dl.down(lg) {
+    display: none;
+  }
+}
+
+// Not enough room for three columns: the search drops to its own centred row.
+@include dl.up(lg) {
+  @container (max-width: 880px) {
+    .header.has-search {
+      grid-template-areas:
+        'title actions'
+        'search search';
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .search {
+      justify-self: center;
+    }
+  }
+}

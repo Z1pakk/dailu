@@ -12,45 +12,6 @@
   gap: dl.space(24);
 }
 
-.page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: dl.space(16);
-}
-
-.page-title {
-  @include dl.stack(4);
-  min-width: 0;
-
-  h1 {
-    margin: 0;
-    color: var(--p-text-color);
-    font-size: 34px;
-    font-weight: 500;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-
-    @include dl.down(md) {
-      font-size: 28px;
-    }
-  }
-
-  p {
-    margin: 0;
-    color: var(--p-text-muted-color);
-  }
-}
-
-.page-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: dl.space(8);
-}
-
 .profile-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -274,11 +235,6 @@
 }
 
 @include dl.down(sm) {
-  .page-actions {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
   .account-summary {
     flex-wrap: wrap;
   }

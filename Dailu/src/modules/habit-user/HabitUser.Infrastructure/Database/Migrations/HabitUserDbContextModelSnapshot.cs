@@ -152,6 +152,11 @@ namespace HabitUser.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Activities")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("activities");
+
                     b.Property<int>("ActivitiesCount")
                         .HasColumnType("integer")
                         .HasColumnName("activities_count");
@@ -173,7 +178,11 @@ namespace HabitUser.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("finished_at_utc");
 
-                    b.Property<Guid>("IntegrationConfigId")
+                    b.Property<Guid>("HabitUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("habit_user_id");
+
+                    b.Property<Guid?>("IntegrationConfigId")
                         .HasColumnType("uuid")
                         .HasColumnName("integration_config_id");
 
@@ -190,6 +199,12 @@ namespace HabitUser.Infrastructure.Database.Migrations
                     b.Property<Guid?>("LastModifiedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("last_modified_by_user_id");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("provider");
 
                     b.Property<DateTime>("StartedAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -227,6 +242,10 @@ namespace HabitUser.Infrastructure.Database.Migrations
                         .IsDescending(false, true)
                         .HasDatabaseName("ix_integration_sync_logs_integration_config_id_started_at_utc");
 
+                    b.HasIndex("HabitUserId", "Provider", "StartedAtUtc")
+                        .IsDescending(false, false, true)
+                        .HasDatabaseName("ix_integration_sync_logs_habit_user_id_provider_started_at_utc");
+
                     b.ToTable("integration_sync_logs", "habit_users");
                 });
 
@@ -244,12 +263,20 @@ namespace HabitUser.Infrastructure.Database.Migrations
 
             modelBuilder.Entity("HabitUser.Domain.Entities.IntegrationSyncLogEntity", b =>
                 {
+                    b.HasOne("HabitUser.Domain.Entities.HabitUserEntity", "HabitUser")
+                        .WithMany()
+                        .HasForeignKey("HabitUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_integration_sync_logs_habit_users_habit_user_id");
+
                     b.HasOne("HabitUser.Domain.Entities.IntegrationConfigEntity", "IntegrationConfig")
                         .WithMany()
                         .HasForeignKey("IntegrationConfigId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
+                        .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_integration_sync_logs_integration_configs_integration_confi");
+
+                    b.Navigation("HabitUser");
 
                     b.Navigation("IntegrationConfig");
                 });

@@ -1,0 +1,20 @@
+<header class="header" [class.has-search]="$showSearch()">
+  <div class="title">
+    <h1>{{ $heading() }}</h1>
+    <p class="dl-body"><ng-content select="[subtitle]" /></p>
+  </div>
+
+  @if ($showSearch()) {
+    <app-global-search class="search" />
+  }
+
+  <div class="actions" [class.is-mobile-visible]="$mobileActions()">
+    <app-streak-chip class="desktop-only" />
+    <!-- Notifications have no backend yet: placeholder. -->
+    <span class="desktop-only" pTooltip="Coming soon" tooltipPosition="bottom">
+      <p-button icon="pi pi-bell" [rounded]="true" [outlined]="true" severity="secondary"
+                ariaLabel="Notifications" [disabled]="true" />
+    </span>
+    <ng-content select="[actions]" />
+  </div>
+</header>

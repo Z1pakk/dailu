@@ -23,7 +23,7 @@ import { MessageService } from 'primeng/api';
 import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, EMPTY, tap } from 'rxjs';
 import { LocalStorageService } from '@core/services/local-storage.service';
-import { StreakChip } from '@habits/ui/streak-chip/streak-chip';
+import { PageHeader } from '@layout/page-header/page-header';
 import { CoachButton } from '@shared/ui/coach-button/coach-button';
 import { valibotValidator } from '@shared/lib/form/valibot.validator';
 import { applyServerErrors } from '@shared/lib/form/apply-server-errors';
@@ -58,7 +58,7 @@ const TIME_FORMAT_KEY = 'profile-time-format';
     Password,
     ToggleSwitch,
     Tooltip,
-    StreakChip,
+    PageHeader,
     CoachButton,
     ThemeToggle,
   ],

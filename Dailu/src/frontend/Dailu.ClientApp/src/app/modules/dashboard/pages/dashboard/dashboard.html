@@ -1,19 +1,7 @@
-<header class="dash-header">
-  <div class="dash-title">
-    <h1>{{ $greeting() }}</h1>
-    <p class="dl-body">{{ $subtitle() }}</p>
-  </div>
-
-  <div class="dash-actions">
-    <!-- Notifications have no backend yet: placeholder. -->
-    <app-streak-chip />
-    <span pTooltip="Coming soon" tooltipPosition="bottom">
-      <p-button icon="pi pi-bell" [rounded]="true" [outlined]="true" severity="secondary"
-                ariaLabel="Notifications" [disabled]="true" />
-    </span>
-    <a pButton routerLink="/app/habits" [queryParams]="{ new: 1 }" icon="pi pi-plus" label="New habit"></a>
-  </div>
-</header>
+<app-page-header class="dash-header" [heading]="$greeting()">
+  <span subtitle>{{ $subtitle() }}</span>
+  <a actions pButton routerLink="/app/habits" [queryParams]="{ new: 1 }" icon="pi pi-plus" label="New habit"></a>
+</app-page-header>
 
 <div class="dash-grid">
   <app-today-card class="dash-today"

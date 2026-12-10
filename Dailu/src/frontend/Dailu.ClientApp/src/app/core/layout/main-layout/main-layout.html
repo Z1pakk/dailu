@@ -2,11 +2,6 @@
 
 <div class="layout-body">
   <app-main-mobile-bar class="layout-mobile-bar" />
-  @if (!$isSearchPage()) {
-    <div class="layout-search">
-      <app-global-search />
-    </div>
-  }
   <main class="layout-content">
     <router-outlet />
   </main>

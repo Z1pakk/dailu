@@ -22,9 +22,10 @@ internal static class GetIntegrationSyncLogs
                 async (
                     string provider,
                     int? take,
+                    bool? includeEmpty,
                     ISender sender,
                     CancellationToken cancellationToken
-                ) => await HandleAsync(provider, take, sender, cancellationToken)
+                ) => await HandleAsync(provider, take, includeEmpty, sender, cancellationToken)
             )
             .Produces<GetIntegrationSyncLogsResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
@@ -39,6 +40,7 @@ internal static class GetIntegrationSyncLogs
     private static async Task<IResult> HandleAsync(
         string provider,
         int? take,
+        bool? includeEmpty,
         ISender sender,
         CancellationToken cancellationToken = default
     )
@@ -62,7 +64,8 @@ internal static class GetIntegrationSyncLogs
         var result = await sender.Send(
             new GetIntegrationSyncLogsQuery(
                 parsedProvider,
-                take ?? GetIntegrationSyncLogsQuery.DefaultTake
+                take ?? GetIntegrationSyncLogsQuery.DefaultTake,
+                includeEmpty ?? true
             ),
             cancellationToken
         );

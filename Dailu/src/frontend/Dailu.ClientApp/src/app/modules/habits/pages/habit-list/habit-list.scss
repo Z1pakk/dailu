@@ -11,51 +11,10 @@
   }
 }
 
-// ---- Header (same rhythm as the dashboard header) ---------------------------------
-.page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: dl.space(16);
-}
-
-.page-title {
-  @include dl.stack(4);
-  min-width: 0;
-
-  h1 {
-    margin: 0;
-    color: var(--p-text-color);
-    font-size: 34px;
-    font-weight: 500;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-
-    @include dl.down(md) {
-      font-size: 28px;
-    }
-  }
-
-  p {
-    margin: 0;
-    color: var(--p-text-muted-color);
-  }
-}
-
+// ---- Header subtitle ----
 // Mobile subtitle stops at "auto-checked" (Figma `70:3718`).
 .by-you {
   @include dl.down(md) {
-    display: none;
-  }
-}
-
-.page-actions {
-  display: flex;
-  align-items: center;
-  gap: dl.space(12);
-
-  @include dl.down(lg) {
     display: none;
   }
 }

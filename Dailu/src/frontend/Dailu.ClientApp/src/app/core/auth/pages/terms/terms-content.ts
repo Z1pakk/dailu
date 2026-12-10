@@ -9,7 +9,7 @@ export interface TermsSection {
   blocks: readonly TermsBlock[];
 }
 
-export const TERMS_UPDATED = 'Last updated 5 November 2026';
+export const TERMS_UPDATED = 'Last updated 10 December 2026';
 export const TERMS_READ_TIME = '6 min read';
 
 /** Verbatim from Figma Terms `41:1564`. */
@@ -78,12 +78,12 @@ export const TERMS_SECTIONS: readonly TermsSection[] = [
     blocks: [
       {
         kind: 'p',
-        text: 'Dailu stores what it needs to work: your profile, your habits and habit entries, the access tokens for integrations you connect, and short sync logs.',
+        text: 'Dailu stores what it needs to work: your profile, your habits and habit entries, the access tokens for integrations you connect, and sync logs with what each sync brought in, such as commit messages, workout names and step counts.',
       },
       {
         kind: 'list',
         items: [
-          'Sync logs are deleted automatically after 30 days.',
+          'Sync logs stay after you disconnect an integration and are deleted automatically after 30 days.',
           'A refresh-token cookie keeps you signed in.',
           'Sign-up and login are protected by ALTCHA, a proof-of-work check, instead of a tracking captcha.',
           'Your data is never sold or shared for advertising.',

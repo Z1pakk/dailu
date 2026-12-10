@@ -1,30 +1,18 @@
 @let feed = $feed();
-<header class="page-header">
-  <div class="page-title">
-    <h1>Entries</h1>
-    <p class="dl-body subtitle-desktop">Every check-in, automatic or by hand</p>
-    <p class="dl-body subtitle-mobile">{{ feed.counts.total }} entries · {{ feed.counts.auto }} auto · {{ feed.counts.manual }} by you</p>
-  </div>
-
-  <div class="page-actions">
-    <span class="page-search">
-      <p-iconfield>
-        <p-inputicon styleClass="pi pi-search" />
-        <input pInputText type="search" placeholder="Search entries…" aria-label="Search entries"
-               [ngModel]="$query()" (ngModelChange)="$query.set($event)" />
-      </p-iconfield>
-    </span>
-    <app-streak-chip />
-    <!-- Notifications have no backend yet. -->
-    <span pTooltip="Coming soon" tooltipPosition="bottom">
-      <p-button icon="pi pi-bell" [rounded]="true" [outlined]="true" severity="secondary"
-                ariaLabel="Notifications" [disabled]="true" />
-    </span>
-    <p-button icon="pi pi-plus" label="Log entry" (onClick)="logEntry()" />
-  </div>
-</header>
+<app-page-header heading="Entries">
+  <span subtitle class="subtitle-desktop">Every check-in, automatic or by hand</span>
+  <span subtitle class="subtitle-mobile">{{ feed.counts.total }} entries · {{ feed.counts.auto }} auto · {{ feed.counts.manual }} by you</span>
+  <p-button actions icon="pi pi-plus" label="Log entry" (onClick)="logEntry()" />
+</app-page-header>
 
 <div class="toolbar">
+  <span class="text-filter">
+    <p-iconfield>
+      <p-inputicon styleClass="pi pi-filter" />
+      <input pInputText type="search" placeholder="Filter entries…" aria-label="Filter entries"
+             [ngModel]="$query()" (ngModelChange)="$query.set($event)" />
+    </p-iconfield>
+  </span>
   <p-select class="filter filter-period" [options]="periodOptions" optionLabel="label" optionValue="value"
             [ngModel]="$period()" (ngModelChange)="setPeriod($event)" ariaLabel="Period" />
   <p-select class="filter filter-habit" [options]="$habitOptions()" optionLabel="label" optionValue="value"

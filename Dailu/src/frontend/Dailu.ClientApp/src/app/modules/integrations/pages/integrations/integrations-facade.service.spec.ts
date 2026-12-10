@@ -6,6 +6,8 @@ import { Store } from '@ngxs/store';
 import { MessageService } from 'primeng/api';
 import { of, Subject, throwError } from 'rxjs';
 import { HabitStateSelectors } from '@habits/state/habit.selector';
+import { HabitEntryGetHabitEntries } from '@habit-entries/state/habit-entry.action';
+import { HabitEntryStateSelectors } from '@habit-entries/state/habit-entry.selector';
 import { IntegrationApi } from '@integrations/api/integration.api';
 import { IntegrationSummary } from '@integrations/models/integration-summary.model';
 import { IntegrationSyncLog } from '@integrations/models/integration-sync-log.model';
@@ -24,6 +26,7 @@ const log = (startedAtUtc: string): IntegrationSyncLog => ({
   status: 'success',
   activitiesCount: 1,
   errorMessage: null,
+  activities: [],
 });
 
 describe('IntegrationsFacadeService', () => {
@@ -43,7 +46,9 @@ describe('IntegrationsFacadeService', () => {
       if (selector === IntegrationStateSelectors.getSlices.summaries) {
         return summaries;
       }
-      return selector === HabitStateSelectors.getSlices.habits ? signal([]) : signal(null);
+      const isList =
+        selector === HabitStateSelectors.getSlices.habits || selector === HabitEntryStateSelectors.getSlices.habitEntries;
+      return isList ? signal([]) : signal(null);
     }) as never);
     store.dispatch.and.returnValue(of(undefined));
     api = jasmine.createSpyObj<IntegrationApi>('IntegrationApi', ['getSyncLogs', 'getConnectUrl', 'sync']);
@@ -61,9 +66,9 @@ describe('IntegrationsFacadeService', () => {
     facade = TestBed.inject(IntegrationsFacadeService);
   });
 
-  it('should load the logs of connected providers and keep the others when one fails', () => {
+  it('should keep the logs of the other providers when one fails', () => {
     api.getSyncLogs.and.callFake((type) =>
-      type === 'github' ? of({ logs: [log('2026-11-10T10:00:00')] }) : throwError(() => new Error('down')),
+      type === 'strava' ? throwError(() => new Error('down')) : of({ logs: type === 'github' ? [log('2026-11-10T10:00:00')] : [] }),
     );
     summaries.set([
       { type: 'github', expiresAtUtc: null, lastSync: null },
@@ -75,11 +80,35 @@ describe('IntegrationsFacadeService', () => {
     expect(dispatched()).toContain(jasmine.any(IntegrationGetGithubProfile));
   });
 
-  it('should not ask for logs while nothing is connected', () => {
-    summaries.set([]);
+  it('should keep the history of a disconnected provider', () => {
+    api.getSyncLogs.and.callFake((type) =>
+      of({ logs: type === 'strava' ? [{ ...log('2026-11-10T10:00:00'), status: 'removed' }] : [] }),
+    );
     TestBed.tick();
     expect(api.getSyncLogs).not.toHaveBeenCalled();
-    expect(facade.$logRows()).toEqual([]);
+    summaries.set([]);
+    TestBed.tick();
+    expect(facade.$logRows().map((r) => [r.provider, r.badge])).toEqual([['Strava', 'Removed']]);
+    expect(facade.$cards().find((c) => c.type === 'strava')!.account).toBe('Removed 10 Nov');
+  });
+
+  it('should hide empty syncs until asked for', () => {
+    api.getSyncLogs.and.returnValue(of({ logs: [] }));
+    facade.loadLogs();
+    expect(api.getSyncLogs).toHaveBeenCalledWith('github', jasmine.any(Number), false);
+    facade.setShowEmptySyncs(true);
+    expect(api.getSyncLogs).toHaveBeenCalledWith('github', jasmine.any(Number), true);
+  });
+
+  it('should refresh the entries only when an activity has no habit yet', () => {
+    const row = (habits: string[]) => ({
+      key: 'k', time: '', provider: 'GitHub', badge: '', tone: 'success' as const, detail: '',
+      activities: [{ key: 'a', time: '', label: 'Push', text: '', habits }],
+    });
+    facade.refreshMatches(row(['Code']));
+    expect(store.dispatch).not.toHaveBeenCalled();
+    facade.refreshMatches(row([]));
+    expect(dispatched()).toContain(jasmine.any(HabitEntryGetHabitEntries));
   });
 
   it('should refresh the summaries once the OAuth popup reports success', () => {
@@ -132,7 +161,7 @@ describe('IntegrationsFacadeService', () => {
       }),
     );
     expect(dispatched()).toContain(jasmine.any(IntegrationFetchSummaries));
-    expect(api.getSyncLogs).toHaveBeenCalledWith('github', jasmine.any(Number));
+    expect(api.getSyncLogs).toHaveBeenCalledWith('github', jasmine.any(Number), false);
   });
 
   it('should show the backend reason when a sync is refused', () => {

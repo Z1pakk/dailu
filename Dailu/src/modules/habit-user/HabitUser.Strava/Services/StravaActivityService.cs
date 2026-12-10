@@ -13,7 +13,7 @@ namespace HabitUser.Strava.Services;
 public sealed record StravaActivityPollResult(
     Result Result,
     StravaIntegrationConfig? RefreshedConfig = null,
-    int ActivitiesCount = 0
+    IReadOnlyList<IntegrationActivityItem>? Activities = null
 );
 
 public interface IStravaActivityService
@@ -83,7 +83,7 @@ public sealed class StravaActivityService(
         return new StravaActivityPollResult(
             Result.Success(),
             apiResult.Value.RefreshedConfig,
-            activities.Count
+            activities
         );
     }
 

@@ -4,11 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ParamMap } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { MessageService } from 'primeng/api';
-import { catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
+import { catchError, finalize, forkJoin, map, of, Subscription, switchMap } from 'rxjs';
+import { HabitEntryGetHabitEntries } from '@habit-entries/state/habit-entry.action';
+import { HabitEntryStateSelectors } from '@habit-entries/state/habit-entry.selector';
 import { HabitStateSelectors } from '@habits/state/habit.selector';
 import { IntegrationApi } from '@integrations/api/integration.api';
 import { IntegrationProviderType } from '@integrations/models/integration-summary.model';
-import { IntegrationSyncLog } from '@integrations/models/integration-sync-log.model';
 import { IntegrationStateSelectors } from '@integrations/state/integration.selector';
 import {
   IntegrationFetchSummaries,
@@ -17,7 +18,15 @@ import {
   IntegrationGetSummaries,
   IntegrationRevoke,
 } from '@integrations/state/integration.action';
-import { integrationCards, integrationsSubtitle, PROVIDERS, syncLogRows } from '@integrations/lib/integration-cards';
+import {
+  integrationCards,
+  integrationsSubtitle,
+  PROVIDERS,
+  removedAt,
+  SyncLogRow,
+  syncLogRows,
+  SyncLogs,
+} from '@integrations/lib/integration-cards';
 import {
   OAuthConnectionError,
   OAuthPopupBlockedError,
@@ -26,7 +35,7 @@ import {
 import { ProblemDetailsModel } from '@shared/lib/api/models/problem-details.model';
 
 /** Sync log entries fetched per provider. */
-const LOG_SIZE = 10;
+const LOG_SIZE = 20;
 
 /** Query params and popup channel the backend's OAuth callback uses, per provider. */
 const CALLBACK_KEYS: Record<IntegrationProviderType, string> = {
@@ -34,8 +43,6 @@ const CALLBACK_KEYS: Record<IntegrationProviderType, string> = {
   strava: 'strava',
   'google-health': 'google_health',
 };
-
-type SyncLogs = Partial<Record<IntegrationProviderType, IntegrationSyncLog[]>>;
 
 /**
  * The backend's reason for a failed sync: a plain string for 400/404 (e.g. the cooldown),
@@ -65,6 +72,7 @@ export class IntegrationsFacadeService {
   private readonly _$githubProfile = this._store.selectSignal(IntegrationStateSelectors.getSlices.githubProfile);
   private readonly _$googleProfile = this._store.selectSignal(IntegrationStateSelectors.getSlices.googleHealthProfile);
   private readonly _$habits = this._store.selectSignal(HabitStateSelectors.getSlices.habits);
+  private readonly _$entries = this._store.selectSignal(HabitEntryStateSelectors.getSlices.habitEntries);
 
   public readonly $isLoading = computed(() => this._$summaries() === null);
 
@@ -75,29 +83,44 @@ export class IntegrationsFacadeService {
   private readonly _$syncing = signal<IntegrationProviderType | null>(null);
   public readonly $syncing = this._$syncing.asReadonly();
 
+  private readonly _$logs = signal<SyncLogs>({});
+
   public readonly $cards = computed(() =>
-    integrationCards(this._$summaries() ?? [], this._$habits(), new Date(), {
-      github: this._$githubProfile()?.login,
-      googleHealth: this._$googleProfile()?.name ?? this._$googleProfile()?.email,
-    }),
+    integrationCards(
+      this._$summaries() ?? [],
+      this._$habits(),
+      new Date(),
+      {
+        github: this._$githubProfile()?.login,
+        googleHealth: this._$googleProfile()?.name ?? this._$googleProfile()?.email,
+      },
+      removedAt(this._$logs()),
+    ),
   );
   public readonly $subtitle = computed(() => integrationsSubtitle(this.$cards()));
 
-  private readonly _$logs = signal<SyncLogs>({});
   private readonly _$isLoadingLogs = signal(false);
   public readonly $isLoadingLogs = this._$isLoadingLogs.asReadonly();
   private readonly _$logsFailed = signal(false);
   public readonly $logsFailed = this._$logsFailed.asReadonly();
-  public readonly $logRows = computed(() => syncLogRows(this._$logs(), new Date()));
+  public readonly $logRows = computed(() => syncLogRows(this._$logs(), this._$entries(), new Date()));
+  private readonly _$showEmptySyncs = signal(false);
+  /** Off by default: workers sync every few minutes, so empty syncs would push the real ones out. */
+  public readonly $showEmptySyncs = this._$showEmptySyncs.asReadonly();
+  private _logsRequest: Subscription | null = null;
 
-  /** Connected providers, as a stable key so the log only reloads when it changes. */
+  /** Connected providers, as a stable key so the log only reloads when it changes; null until loaded. */
   private readonly _$connected = computed(
-    () => (this._$summaries() ?? []).map((s) => s.type).sort().join(','),
+    () => this._$summaries()?.map((s) => s.type).sort().join(',') ?? null,
   );
 
   constructor() {
     effect(() => {
-      const connected = this._$connected().split(',').filter(Boolean) as IntegrationProviderType[];
+      const key = this._$connected();
+      if (key === null) {
+        return;
+      }
+      const connected = key.split(',').filter(Boolean) as IntegrationProviderType[];
       untracked(() => {
         // Profiles give the "Connected as …" names.
         if (connected.includes('github')) {
@@ -106,7 +129,7 @@ export class IntegrationsFacadeService {
         if (connected.includes('google-health')) {
           this._store.dispatch(new IntegrationGetGoogleHealthProfile());
         }
-        this.loadLogs(connected);
+        this.loadLogs();
       });
     });
   }
@@ -197,7 +220,7 @@ export class IntegrationsFacadeService {
           this._$syncing.set(null);
           // Both outcomes can add a sync log row and change the card's status.
           this._store.dispatch(new IntegrationFetchSummaries());
-          this.loadLogs(this._$connected().split(',').filter(Boolean) as IntegrationProviderType[]);
+          this.loadLogs();
         }),
         takeUntilDestroyed(this._destroyRef),
       )
@@ -225,21 +248,30 @@ export class IntegrationsFacadeService {
       });
   }
 
-  public loadLogs(connected: readonly IntegrationProviderType[]): void {
-    if (connected.length === 0) {
-      this._$logs.set({});
-      this._$logsFailed.set(false);
-      return;
+  public setShowEmptySyncs(show: boolean): void {
+    this._$showEmptySyncs.set(show);
+    this.loadLogs();
+  }
+
+  /** Entries are created shortly after a sync, so the loaded ones can miss the newest matches. */
+  public refreshMatches(row: SyncLogRow): void {
+    if (row.activities.some((a) => a.habits.length === 0)) {
+      this._store.dispatch(new HabitEntryGetHabitEntries());
     }
+  }
+
+  /** Every provider, connected or not: the history stays after a disconnect. */
+  public loadLogs(): void {
+    this._logsRequest?.unsubscribe();
     this._$isLoadingLogs.set(true);
     // One failing provider shouldn't hide the others' logs.
-    const requests = connected.map((type) =>
-      this._api.getSyncLogs(type, LOG_SIZE).pipe(
+    const requests = PROVIDERS.map(({ type }) =>
+      this._api.getSyncLogs(type, LOG_SIZE, this._$showEmptySyncs()).pipe(
         map(({ logs }) => [type, logs] as const),
         catchError(() => of(null)),
       ),
     );
-    forkJoin(requests)
+    this._logsRequest = forkJoin(requests)
       .pipe(
         finalize(() => this._$isLoadingLogs.set(false)),
         takeUntilDestroyed(this._destroyRef),

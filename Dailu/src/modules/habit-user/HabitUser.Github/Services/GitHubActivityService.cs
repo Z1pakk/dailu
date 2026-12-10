@@ -10,7 +10,10 @@ using SharedKernel.ResultPattern;
 
 namespace HabitUser.Github.Services;
 
-public sealed record GitHubActivityPollResult(Result Result, int ActivitiesCount = 0);
+public sealed record GitHubActivityPollResult(
+    Result Result,
+    IReadOnlyList<IntegrationActivityItem>? Activities = null
+);
 
 public interface IGitHubActivityService
 {
@@ -143,7 +146,7 @@ public sealed class GitHubActivityService(
             cancellationToken
         );
 
-        return new GitHubActivityPollResult(Result.Success(), activities.Count);
+        return new GitHubActivityPollResult(Result.Success(), activities);
     }
 
     private static string ToEventTypeName(string rawType) =>
