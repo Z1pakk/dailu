@@ -23,4 +23,7 @@
       <DependentUpon>docker-compose.yml</DependentUpon>
     </None>
   </ItemGroup>
+  <ItemGroup>
+    <Folder Include="ollama\" />
+  </ItemGroup>
 </Project>

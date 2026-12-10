@@ -32,6 +32,22 @@
   min-width: 0;
 }
 
+// Global search, lined up with the content column. Below lg the mobile bar links to the search page.
+.layout-search {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  width: 100%;
+  max-width: 1176px;
+  margin-inline: auto;
+  padding: dl.space(12) dl.space(40);
+  background: var(--dl-bg-canvas);
+
+  @include dl.down(lg) {
+    display: none;
+  }
+}
+
 .layout-content {
   flex: 1 0 auto; // pushes the footer to the bottom on short pages
   width: 100%;

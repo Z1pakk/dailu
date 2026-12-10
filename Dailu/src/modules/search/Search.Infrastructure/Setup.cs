@@ -10,6 +10,7 @@ using OpenAI;
 using Search.Api;
 using Search.Application;
 using Search.Application.Ai;
+using Search.Application.Features.Search;
 using Search.Application.Persistence;
 using Search.DataTransfer;
 using Search.Infrastructure.Ai;
@@ -46,6 +47,7 @@ public static class Setup
         services.AddIntegrationEventSubscription<ISearchApplicationRoot>("search");
 
         services.AddAiClients();
+        services.AddValidateOptions<SearchOptions>();
 
         services.AddSingleton<IEmbeddingTextFormatter, NomicEmbeddingTextFormatter>();
         services.AddSingleton<IAiModelOptions, AiModelOptions>();

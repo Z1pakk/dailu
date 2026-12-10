@@ -13,17 +13,12 @@ public class SearchService(
     IEmbeddingGenerator<string, Embedding<float>> embedder,
     IEmbeddingTextFormatter formatter,
     IAiModelOptions modelOptions,
+    SearchOptions searchOptions,
     ICurrentUserService currentUser,
     IHabitLookupService habits, // Search's own interface, implemented in Search.Integrations
     ILogger<SearchService> logger
 ) : ISearchService
 {
-    private const double MinSimilarity = 0.35; // semantic leg cutoff
-    private const double MinWordSimilarity = 0.3; // text leg cutoff
-    private const int MinSemanticQueryLength = 3; // shorter queries are text-only
-    private const int PerLegLimit = 20; // candidates per leg before fusion
-    private const int RrfK = 60; // standard RRF constant
-
     public async Task<IReadOnlyList<SearchHit>> SearchAsync(
         string query,
         IReadOnlySet<SearchEntityType>? types,
@@ -74,7 +69,14 @@ public class SearchService(
         SearchScope scope,
         string query,
         CancellationToken ct
-    ) => repository.TextSearchAsync(scope, query, MinWordSimilarity, PerLegLimit, ct);
+    ) =>
+        repository.TextSearchAsync(
+            scope,
+            query,
+            searchOptions.MinWordSimilarity,
+            searchOptions.PerLegLimit,
+            ct
+        );
 
     // Meaning. Skipped for very short queries; degrades to "no semantic hits" if the
     // embedding provider fails, so the search still answers with text matches.
@@ -84,7 +86,7 @@ public class SearchService(
         CancellationToken ct
     )
     {
-        if (query.Length < MinSemanticQueryLength)
+        if (query.Length < searchOptions.MinSemanticQueryLength)
         {
             return [];
         }
@@ -108,15 +110,17 @@ public class SearchService(
             scope,
             queryVector,
             modelOptions.EmbeddingModel,
-            PerLegLimit,
+            searchOptions.PerLegLimit,
             ct
         );
 
-        return rows.Where(r => 1 - r.Distance >= MinSimilarity).Select(r => r.Row).ToList();
+        return rows.Where(r => 1 - r.Distance >= searchOptions.MinSimilarity)
+            .Select(r => r.Row)
+            .ToList();
     }
 
     // Reciprocal rank fusion: only list positions matter, never the raw scores.
-    private static IEnumerable<(SearchCandidate Row, SearchMatch Match, double Score)> Fuse(
+    private IEnumerable<(SearchCandidate Row, SearchMatch Match, double Score)> Fuse(
         IReadOnlyList<SearchCandidate> textHits,
         IReadOnlyList<SearchCandidate> semanticHits
     ) =>
@@ -128,7 +132,7 @@ public class SearchService(
                 (
                     Row: g.First().row,
                     Match: g.Aggregate((SearchMatch)0, (m, x) => m | x.match),
-                    Score: g.Sum(x => 1.0 / (RrfK + x.rank + 1))
+                    Score: g.Sum(x => 1.0 / (searchOptions.RrfK + x.rank + 1))
                 )
             )
             .OrderByDescending(x => x.Score);
