@@ -48,6 +48,20 @@ public class ModuleIsolationTests
             Identity.Api.AssemblyReference.Assembly,
             Identity.Infrastructure.AssemblyReference.Assembly,
         ],
+        ["Search"] =
+        [
+            Search.Domain.AssemblyReference.Assembly,
+            typeof(Search.Application.ISearchApplicationRoot).Assembly,
+            Search.Api.SearchApiRoot.Assembly,
+            Search.Infrastructure.AssemblyReference.Assembly,
+        ],
+        ["AiCoach"] =
+        [
+            AiCoach.Domain.AssemblyReference.Assembly,
+            AiCoach.Application.AssemblyReference.Assembly,
+            AiCoach.Api.AssemblyReference.Assembly,
+            AiCoach.Infrastructure.AssemblyReference.Assembly,
+        ],
     };
 
     private static readonly Dictionary<string, Assembly[]> AllAssemblies = new()
@@ -96,6 +110,23 @@ public class ModuleIsolationTests
             Identity.Infrastructure.AssemblyReference.Assembly,
             Identity.DataTransfer.AssemblyReference.Assembly,
         ],
+        ["Search"] =
+        [
+            Search.Domain.AssemblyReference.Assembly,
+            typeof(Search.Application.ISearchApplicationRoot).Assembly,
+            Search.Api.SearchApiRoot.Assembly,
+            Search.Infrastructure.AssemblyReference.Assembly,
+            Search.DataTransfer.AssemblyReference.Assembly,
+            Search.Integrations.AssemblyReference.Assembly,
+        ],
+        ["AiCoach"] =
+        [
+            AiCoach.Domain.AssemblyReference.Assembly,
+            AiCoach.Application.AssemblyReference.Assembly,
+            AiCoach.Api.AssemblyReference.Assembly,
+            AiCoach.Infrastructure.AssemblyReference.Assembly,
+            AiCoach.Integrations.AssemblyReference.Assembly,
+        ],
     };
 
     private static readonly Architecture Architecture = new ArchLoader()
@@ -112,6 +143,8 @@ public class ModuleIsolationTests
     [InlineData("HabitUser")]
     [InlineData("Tag")]
     [InlineData("Identity")]
+    [InlineData("Search")]
+    [InlineData("AiCoach")]
     public void Module_Should_NotDependOnOtherModulesInnerLayers(string moduleName)
     {
         var moduleLayer = BuildLayer(AllAssemblies[moduleName], moduleName);

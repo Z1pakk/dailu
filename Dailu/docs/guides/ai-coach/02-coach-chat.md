@@ -13,7 +13,7 @@ POST /ai-coach/conversations/{id}/messages  { "content": "How did my running go 
   ├─ IChatClient.GetStreamingResponseAsync(messages, options { Tools = [...] })
   │     model ──► get_habits()                    ──► Habit.DataTransfer
   │     model ──► get_habit_stats("…", "2026-09-01", "2026-09-27") ──► HabitEntry.DataTransfer
-  │     model ──► search_notes("tired", …)        ──► INoteSearchService ──► Search.DataTransfer
+  │     model ──► search_notes("tired", …)        ──► INoteSearchService ──► Search.DataTransfer (SearchNotesAsync)
   │     model ──► final answer (streamed)
   ├─ stream SSE events to the browser: tool → delta → delta → … → done
   └─ save assistant message
@@ -35,9 +35,23 @@ makes it impossible for the model to read another user's data, whatever it tries
 Task<IReadOnlyList<HabitModel>> GetAllForCurrentUserAsync(bool includeArchived, CancellationToken ct);
 ```
 
-Also add the fields the coach needs to `HabitModel`: at least the **target and frequency**
-(for example "3 times per week", "10 000 steps daily"), the status, and the creation date.
+`HabitModel` today is just `Id` (`Id<HabitModel>`), `Name` and `Type`. Add the fields the coach
+needs, read from `HabitEntity`: at least the **target and frequency** (for example "3 times per
+week", "10 000 steps daily"), `Status`, `IsArchived` and `CreatedAtUtc` (from `BaseEntity`).
 Without the target the coach can't judge "consistent" or "behind".
+
+Don't put the domain value objects `Target` and `Frequency` on the model — they live in
+`Habit.Domain` and have private setters and factory methods. Flatten them into plain
+DataTransfer records in the projection:
+
+```csharp
+public sealed record HabitTargetModel(int Value, string Unit);              // from Target
+public sealed record HabitFrequencyModel(string Type, int TimesPerPeriod,   // from Frequency
+    IReadOnlyList<DayOfWeek> WeekDays);                                     // empty = any days
+```
+
+Strings or plain lists keep `Habit.Domain` enums (`FrequencyType`, `WeekDays`) out of the
+contract, for the same reason as the `Search.Domain` note in phase 1.
 
 ### New project `HabitEntry.DataTransfer`
 
@@ -49,22 +63,30 @@ public interface IHabitEntryDataTransferService
 {
     // entries in a date range, newest first, capped
     Task<IReadOnlyList<HabitEntryModel>> GetEntriesAsync(
-        DateTime fromUtc, DateTime toUtc, Guid? habitId, int take, CancellationToken ct);
+        DateTime fromUtc, DateTime toUtc, Id? habitId, int take, CancellationToken ct);
 
     // per-habit aggregates computed in SQL, not in memory
     Task<IReadOnlyList<HabitEntryStatsModel>> GetStatsAsync(
-        DateTime fromUtc, DateTime toUtc, Guid? habitId, CancellationToken ct);
+        DateTime fromUtc, DateTime toUtc, Id? habitId, CancellationToken ct);
 }
 
-public sealed record HabitEntryModel(Guid Id, Guid HabitId, int Value, string? Notes,
-    DateTime CompletedAtUtc, string Source);
+public sealed record HabitEntryModel(Id<HabitEntryModel> Id, Id HabitId, int Value, string? Notes,
+    DateTime CompletedAtUtc, string Source);   // Source = HabitEntrySource.ToString()
 
-public sealed record HabitEntryStatsModel(Guid HabitId, int EntryCount, int DaysWithEntries,
+public sealed record HabitEntryStatsModel(Id HabitId, int EntryCount, int DaysWithEntries,
     long TotalValue, IReadOnlyDictionary<DayOfWeek, int> EntriesByWeekday,
     DateTime? FirstEntryUtc, DateTime? LastEntryUtc);
 ```
 
-Filter out archived entries, and **always** filter with `x.UserId == currentUserService.UserId`.
+Ids use StrictId like the rest of the repo: `HabitEntryEntity.HabitId` is a plain `Id`, and
+`Habit.DataTransfer` uses `Id<HabitModel>`. Don't switch to `Guid` just for this contract.
+`Source` is a string on purpose: `HabitEntrySource` lives in `HabitEntry.Domain`.
+
+Filter out archived entries (`IsArchived`), and **always** filter with
+`x.UserId == currentUserService.UserId`.
+
+Add `HabitEntry.DataTransfer.AssemblyReference.Assembly` to the `["HabitEntry"]` list in
+`ModuleIsolationTests.AllAssemblies` (the list today has no DataTransfer for this module).
 
 In ai-coach, wrap both in your own interfaces (`IHabitLookupService`, `IHabitEntryLookupService`),
 implemented in `AiCoach.Integrations`. That's the same pattern as `HabitEntry.Integrations`. The
@@ -80,13 +102,12 @@ in `AiCoach.Integrations`:
 
 ```csharp
 public sealed record NoteSearchHit(
-    Guid HabitEntryId,
-    Guid HabitId,
+    Id HabitEntryId,
+    Id HabitId,
     string? HabitName,
     DateTime OccurredAtUtc,
-    string Text,
-    double Score                // search's fused rank score; for ordering only
-);
+    string Text
+);  // list order = search's rank order; Search.DataTransfer doesn't expose the raw score
 
 public interface INoteSearchService
 {
@@ -95,8 +116,9 @@ public interface INoteSearchService
 }
 ```
 
-`AiCoach.Integrations/Search/NoteSearchService.cs` implements it by calling
-`ISearchDataTransferService.SearchAsync`, restricted to entry notes:
+`AiCoach.Integrations/Search/NoteSearchService.cs` implements it by calling the notes-only
+`ISearchDataTransferService.SearchNotesAsync` added in phase 1 (step 1.4, item 7), so this
+module never names `SearchEntityType`:
 
 ```csharp
 public sealed class NoteSearchService(ISearchDataTransferService search) : INoteSearchService
@@ -104,17 +126,18 @@ public sealed class NoteSearchService(ISearchDataTransferService search) : INote
     public async Task<IReadOnlyList<NoteSearchHit>> SearchAsync(
         string query, int take, DateTime? fromUtc, DateTime? toUtc, CancellationToken ct)
     {
-        var hits = await search.SearchAsync(
-            query, types: new HashSet<SearchEntityType> { SearchEntityType.EntryNote },
-            take, fromUtc, toUtc, ct);
+        var hits = await search.SearchNotesAsync(query, take, fromUtc, toUtc, ct);
 
         return hits
-            .Select(h => new NoteSearchHit(
-                h.EntityId, h.HabitId!.Value, h.HabitName, h.OccurredAtUtc!.Value, h.DisplayText, h.Score))
+            .Select(h => new NoteSearchHit(h.HabitEntryId, h.HabitId, h.HabitName, h.OccurredAtUtc, h.Text))
             .ToList();
     }
 }
 ```
+
+(If you skipped that method and call the general `SearchAsync` instead: the entry-note type is
+`SearchEntityType.HabitEntry`, the text field is `Text`, `HabitId`/`OccurredAtUtc` are nullable,
+and there is no `Score` — only `MatchedByText`/`MatchedByMeaning`.)
 
 Register it in `AiCoach.Integrations/Setup.cs`, and reference `Search.DataTransfer` from
 `AiCoach.Integrations.csproj`. The `CoachTools` class below never knows `search` exists — it
@@ -385,34 +408,51 @@ needs to `yield return` on each iteration.
 
 ### Endpoint
 
+Same shape as `SearchEndpoint.cs`: an extension method that maps the route, and a separate
+`HandleAsync` that returns `Task<IResult>`. The separate method isn't just style — the handler
+returns two different result types (`ToTypedHttpResult()` on failure, `ServerSentEvents` on
+success), and a lambda can't infer one return type from those. Declaring `IResult` fixes it.
+
 ```csharp
-app.MapPost("/conversations/{id:guid}/messages",
-        async (Guid id, SendMessageRequest body, ISender sender, CoachChatService coach, CancellationToken ct) =>
+internal static class SendCoachMessageEndpoint
+{
+    internal static IEndpointConventionBuilder MapSendCoachMessage(this IEndpointRouteBuilder app) =>
+        app.MapPost("/conversations/{id:guid}/messages", HandleAsync)
+            .RequireAuthorization()
+            // .RequireRateLimiting(AiRateLimits.Chat)   // add in phase 4, which creates AiRateLimits
+            .WithName("SendCoachMessage");
+
+    private static async Task<IResult> HandleAsync(
+        Guid id, SendMessageRequest body, ISender sender, CoachChatService coach, CancellationToken ct)
+    {
+        var conversationId = new Id<ConversationEntity>(id);
+
+        // validates content, checks ownership, saves the user message
+        var prepared = await sender.Send(new PrepareCoachTurnCommand(conversationId, body.Content), ct);
+        if (prepared.IsFailure)
         {
-            var conversationId = new Id<ConversationEntity>(id);
+            return prepared.ToTypedHttpResult();      // 400 / 404 before any streaming
+        }
 
-            // validates content, checks ownership, saves the user message
-            var prepared = await sender.Send(new PrepareCoachTurnCommand(conversationId, body.Content), ct);
-            if (prepared.IsFailure)
-            {
-                return prepared.ToTypedHttpResult();      // 400 / 404 before any streaming
-            }
-
-            return TypedResults.ServerSentEvents(coach.StreamReplyAsync(conversationId, body.Content, ct));
-        })
-    .RequireAuthorization()
-    .RequireRateLimiting(AiRateLimits.Chat)
-    .WithName("SendCoachMessage");
+        return TypedResults.ServerSentEvents(coach.StreamReplyAsync(conversationId, body.Content, ct));
+    }
+}
 ```
+
+Call `group.MapSendCoachMessage()` from `AiCoachGroup`. There is no rate limiter in the app yet
+(`search` has the same line commented out); phase 4 adds `AiRateLimits` and both endpoints then
+uncomment it.
 
 - `TypedResults.ServerSentEvents` is new in .NET 10. It writes `event:` and `data:` lines and
   serializes the payload as JSON.
 - Validate `Content` (1–2000 characters) **and conversation ownership before** returning
   `ServerSentEvents`. Once streaming starts, the `200` status and headers are already sent, so
-  a failure inside `StreamReplyAsync` can only become an `error` event, never a 400 or 404. In
-  practice, make the handler `async`: run a `PrepareCoachTurnCommand` (validate, check ownership,
-  save the user message) and return `Results.NotFound()`/`BadRequest()` if it fails. Only then
-  return the stream. `LoadOwnedConversationAsync` inside the stream stays as a second check.
+  a failure inside `StreamReplyAsync` can only become an `error` event, never a 400 or 404.
+  That's why the handler runs `PrepareCoachTurnCommand` (validate with a FluentValidation
+  validator, check ownership, save the user message) and returns its failed `Result` through
+  `ToTypedHttpResult()` — a not-found result becomes 404, a validation failure 400. Only then
+  does it return the stream. `LoadOwnedConversationAsync` inside the stream stays as a second
+  check.
 - `ct` is `HttpContext.RequestAborted`: when the user navigates away, generation stops and you
   stop paying for tokens.
 - **Reverse proxy:** if production sits behind nginx or Dokploy/Traefik, response buffering can
@@ -434,8 +474,16 @@ lib/parse-sse.ts                  incremental SSE parser
 api/ai-coach.api.ts               conversations CRUD + streamMessage()
 ```
 
-- Add `...aiCoachRoutes` to the `app` children in `main/app.routes.ts`, and a menu item
-  ("Coach") in `core/layout/main-layout/main-menu/main-menu.ts`.
+- Add a path alias next to `@search/*` in `tsconfig.json`:
+  `"@ai-coach/*": ["./src/app/modules/ai-coach/*"]`, and an `ai-coach.routes.ts` exporting
+  `aiCoachRoutes` (copy `search.routes.ts`).
+- Add `...aiCoachRoutes` to the `app` children in `main/app.routes.ts`, next to
+  `...searchRoutes`.
+- Menu: the sidebar items are the `MAIN_NAV` array in `core/layout/main-layout/main-nav.ts`.
+  It already has a placeholder `{ label: 'Insights', icon: 'pi pi-sparkles', route: null }`
+  (rendered disabled, "Coming soon"). Point it at the coach (`route: 'coach'`), renaming it to
+  "Coach" if you prefer, instead of adding a new item.
+- API base URL: `environment.apiUrl`, like `search.api.ts`.
 
 ### Streaming through `HttpClient` (keeps your JWT interceptor)
 
@@ -470,7 +518,9 @@ streamMessage(conversationId: string, content: string): Observable<CoachStreamEv
 ```
 
 `parse-sse.ts`: keep a buffer, split on blank lines (`\n\n`), and read `event:` and `data:` lines
-from each block. `JSON.parse` the data, then emit `{ type: eventName, ...payload }`.
+from each block. `JSON.parse` the data, then emit `{ type: eventName, ...payload }`. It's pure
+logic, so it gets a `parse-sse.spec.ts` (like `search/lib/search-hits.spec.ts`): chunks split
+mid-line, several events in one chunk, a trailing incomplete block.
 
 ### UI behaviour
 
@@ -481,8 +531,9 @@ from each block. `JSON.parse` the data, then emit `{ type: eventName, ...payload
 - **`done`** finalizes the bubble. **`error`** keeps the partial text and shows a retry button.
 - **Stop** unsubscribes from the stream.
 - **Markdown:** models reply in Markdown (lists, bold). Render it with a Markdown library and
-  **sanitize** the output (e.g. `ngx-markdown` with sanitization on). Never bind raw HTML from
-  the model with `[innerHTML]` unsanitized.
+  **sanitize** the output. No Markdown library is installed yet: add one (e.g. `ngx-markdown`,
+  checking its version supports your Angular version) and keep sanitization on. Never bind raw
+  HTML from the model with `[innerHTML]` unsanitized.
 - **Empty state:** 3–4 starter prompts ("How was my week?", "Which habit am I neglecting?",
   "What do my notes say about my energy?").
 

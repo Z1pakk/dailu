@@ -736,6 +736,25 @@
         }
       }
     },
+    "/api/ai-coach/ping": {
+      "get": {
+        "tags": [
+          "AiCoach"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnonymousTypeOfstring"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -2866,6 +2885,9 @@
     },
     {
       "name": "Search"
+    },
+    {
+      "name": "AiCoach"
     },
     {
       "name": "Identity"

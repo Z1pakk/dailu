@@ -1,3 +1,4 @@
+using AiCoach.Infrastructure;
 using Dailu.Infrastructure.Database;
 using Habit.Infrastructure;
 using HabitEntry.Infrastructure;
@@ -20,6 +21,7 @@ builder
     .AddHabitUserPersistence(builder.Configuration)
     .AddIdentityPersistence(builder.Configuration)
     .AddTagPersistence(builder.Configuration)
+    .AddAiCoachPersistence(builder.Configuration)
     .AddSearchPersistence(builder.Configuration);
 
 builder.AddDatabaseInitialization();

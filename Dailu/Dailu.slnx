@@ -42,7 +42,12 @@
   </Folder>
   <Folder Name="/src/modules/" />
   <Folder Name="/src/modules/ai-coach/">
+    <Project Path="src/modules/ai-coach/AiCoach.Api/AiCoach.Api.csproj" />
+    <Project Path="src/modules/ai-coach/AiCoach.Application/AiCoach.Application.csproj" />
+    <Project Path="src/modules/ai-coach/AiCoach.ArchitectureTests/AiCoach.ArchitectureTests.csproj" />
     <Project Path="src/modules/ai-coach/AiCoach.Domain/AiCoach.Domain.csproj" />
+    <Project Path="src/modules/ai-coach/AiCoach.Infrastructure/AiCoach.Infrastructure.csproj" />
+    <Project Path="src/modules/ai-coach/AiCoach.Integrations/AiCoach.Integrations.csproj" />
   </Folder>
   <Folder Name="/src/modules/habit-entry/">
     <Project Path="src/modules/habit-entry/HabitEntry.Api/HabitEntry.Api.csproj" />

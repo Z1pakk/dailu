@@ -49,7 +49,7 @@ These came out of the design discussion. Change them if you disagree, but they a
 |---|---|---|
 | Module boundary | **Separate `search` and `ai-coach` modules**, not one `ai-coach` module doing both | The plain search box (over habits, tags, and notes) is a second, independent consumer of search — not something only the coach needs. Splitting avoids every search-quality change having to go through "coach" code |
 | AI abstraction | `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddingGenerator`), each module wiring its own copy from the same config | The provider becomes a config value, not a code dependency; duplicating the small setup code keeps each module's DI self-contained instead of sharing a project |
-| Local provider | **Ollama**, installed locally and run as its own process | Free and offline; no API key needed during development; not managed by Aspire or Docker for now |
+| Local provider | **Ollama**, installed locally and run as its own process | Free and offline; no API key needed during development; not managed by Aspire or Docker in dev (production runs an Ollama container from `ollama/docker-compose.override.prod.yml`, but only for `search`'s embeddings — the coach's chat goes to a hosted provider, see phase 4) |
 | Production provider | Any **OpenAI-compatible** hosted API with free or cheap models (chosen in phase 4) | Keeps cost low; switching providers only changes config |
 | "RAG" shape | **Tools + retrieval.** The model calls tools for structured stats and a `search_notes` tool that calls into the `search` module | Habit data is mostly numbers and dates, so tools answer "how consistent was I?" better than vector search; the `search` module's index covers the free-text side |
 | Coach behaviour | **Read-only**, scoped to the signed-in user, with saved conversations | Nothing the model does can change data; one user's data can never reach another user |
@@ -106,7 +106,10 @@ These came out of the design discussion. Change them if you disagree, but they a
   on `Search.DataTransfer` for its `search_notes` tool. It does **not** depend on anything else
   from `search`; its own AI client setup is a separate, duplicated copy (phase 1).
 - [Ollama](https://ollama.com) installed and running locally, with the chat model pulled (step
-  1.1 of this guide's foundation phase).
+  1.2 of this guide's foundation phase).
+- Already in place from `search`, so phase 1 only reuses them: the AI packages in
+  `Directory.Packages.props`, the whole `Ai` config section (`Chat` included), and the
+  `Microsoft.Extensions.AI` OpenTelemetry source.
 - About 5 GB more free disk space for the chat model (on top of the embedding model from
   `search`).
 - A reasonably modern machine. `qwen3:8b` needs about 6 GB of RAM or VRAM. On a weak machine use
@@ -118,7 +121,9 @@ These came out of the design discussion. Change them if you disagree, but they a
 
 - Paths are relative to the repo root (`Dailu/`).
 - Code follows the existing module patterns: vertical slices with Mediator commands and
-  queries, typed `Id<T>`, snake_case tables, `Result` for errors.
+  queries, StrictId `Id<T>`/`Id` (not raw `Guid`) in models and DataTransfer contracts,
+  `IEndpointGroup` route groups, snake_case tables, `Result` + `ToTypedHttpResult()` for errors.
+  `search` is the newest module and the closest template.
 - Snippets are **starting points**, not guaranteed to compile as-is. Library APIs move fast. If a
   method name doesn't compile, check the linked docs; the ones used here were checked against
   the September 2026 docs.

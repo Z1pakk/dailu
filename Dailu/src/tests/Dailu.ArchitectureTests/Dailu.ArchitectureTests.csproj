@@ -16,6 +16,8 @@
     <ProjectReference Include="..\..\modules\tag\Tag.Infrastructure\Tag.Infrastructure.csproj" />
     <ProjectReference Include="..\..\modules\tag\Tag.Integrations\Tag.Integrations.csproj" />
     <ProjectReference Include="..\..\modules\identity\Identity.Infrastructure\Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\modules\search\Search.Infrastructure\Search.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\modules\ai-coach\AiCoach.Infrastructure\AiCoach.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
