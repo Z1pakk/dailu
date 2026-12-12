@@ -1,3 +1,4 @@
+using AiCoach.Infrastructure;
 using Dailu.Api.Extensions;
 using Dailu.Infrastructure;
 using Dailu.Infrastructure.Database;
@@ -24,6 +25,7 @@ builder
     .AddHabitUserModule(builder.Configuration)
     .AddTagModule(builder.Configuration)
     .AddSearchModule(builder.Configuration)
+    .AddAiCoachModule(builder.Configuration)
     .AddIdentityModule(builder.Configuration);
 
 builder.Services.AddMediator(opt => opt.ServiceLifetime = ServiceLifetime.Scoped);

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="StrictId" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AiCoach.Application\AiCoach.Application.csproj" />
+    <ProjectReference Include="..\..\search\Search.DataTransfer\Search.DataTransfer.csproj" />
+  </ItemGroup>
+</Project>

@@ -14,6 +14,7 @@ builder
     .WithReference(db, connectionName: "IdentityPostgresConnectionString")
     .WithReference(db, connectionName: "HabitUserPostgresConnectionString")
     .WithReference(db, connectionName: "SearchPostgresConnectionString")
+    .WithReference(db, connectionName: "AiCoachPostgresConnectionString")
     .WaitFor(db)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317");
 
