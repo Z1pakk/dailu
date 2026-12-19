@@ -4,7 +4,9 @@
     <PackageReference Include="StrictId" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\AiCoach.Application\AiCoach.Application.csproj" />
+    <ProjectReference Include="..\..\habit-entry\HabitEntry.DataTransfer\HabitEntry.DataTransfer.csproj" />
+    <ProjectReference Include="..\..\habit\Habit.DataTransfer\Habit.DataTransfer.csproj" />
     <ProjectReference Include="..\..\search\Search.DataTransfer\Search.DataTransfer.csproj" />
+    <ProjectReference Include="..\AiCoach.Application\AiCoach.Application.csproj" />
   </ItemGroup>
 </Project>

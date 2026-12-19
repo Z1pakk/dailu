@@ -7,9 +7,15 @@ namespace HabitEntry.ArchitectureTests;
 public class HabitEntryLayerTests
 {
     private static readonly Assembly Domain = HabitEntry.Domain.AssemblyReference.Assembly;
-    private static readonly Assembly Application = HabitEntry.Application.AssemblyReference.Assembly;
+    private static readonly Assembly Application = HabitEntry
+        .Application
+        .AssemblyReference
+        .Assembly;
     private static readonly Assembly Api = HabitEntry.Api.AssemblyReference.Assembly;
-    private static readonly Assembly Infrastructure = HabitEntry.Infrastructure.AssemblyReference.Assembly;
+    private static readonly Assembly Infrastructure = HabitEntry
+        .Infrastructure
+        .AssemblyReference
+        .Assembly;
 
     private static readonly Architecture Architecture = new ArchLoader()
         .LoadAssemblies(Domain, Application, Api, Infrastructure)

@@ -1,5 +1,11 @@
-﻿using SharedKernel.Persistence;
+﻿using AiCoach.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using SharedKernel.Persistence;
 
 namespace AiCoach.Application.Persistence;
 
-public interface IAiCoachDbContext : IAppDbContextBase { }
+public interface IAiCoachDbContext : IAppDbContextBase
+{
+    DbSet<ConversationEntity> Conversations { get; set; }
+    DbSet<ConversationMessageEntity> ConversationMessages { get; set; }
+}

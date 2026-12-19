@@ -1,5 +1,6 @@
 ﻿using Dailu.Events;
 using RabbitMQ.Client;
+using SharedInfrastructure.Event;
 
 namespace Dailu.Infrastructure.Messaging;
 

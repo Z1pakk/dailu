@@ -1,7 +1,7 @@
 ﻿using System.Collections.Frozen;
 using System.Reflection;
 
-namespace Dailu.Infrastructure.Messaging;
+namespace SharedInfrastructure.Event;
 
 /// <summary>
 /// A module's queue and the integration events bound to it.

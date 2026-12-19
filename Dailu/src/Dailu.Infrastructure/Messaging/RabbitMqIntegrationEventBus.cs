@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using SharedInfrastructure.Event;
 using SharedKernel.Event;
 
 namespace Dailu.Infrastructure.Messaging;

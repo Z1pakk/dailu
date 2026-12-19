@@ -1,0 +1,8 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="StrictId" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HabitEntry.Application\HabitEntry.Application.csproj" />
+  </ItemGroup>
+</Project>

@@ -6,10 +6,8 @@
     <PackageReference Include="StrictId" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\..\shared\Dailu.Events\Dailu.Events.csproj" />
     <ProjectReference Include="..\..\..\shared\SharedKernel\SharedKernel.csproj" />
     <ProjectReference Include="..\AiCoach.Domain\AiCoach.Domain.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Features\" />
   </ItemGroup>
 </Project>

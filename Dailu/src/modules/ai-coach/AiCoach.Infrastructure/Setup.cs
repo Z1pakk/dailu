@@ -13,6 +13,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SharedInfrastructure.CQRS;
 using SharedInfrastructure.Endpoint;
+using SharedInfrastructure.Event;
 using SharedInfrastructure.Persistence;
 
 namespace AiCoach.Infrastructure;
@@ -44,6 +45,8 @@ public static class Setup
         services.AddAiCoachServices();
 
         services.AddAiCoachIntegrations();
+
+        services.AddIntegrationEventSubscription<IAiCoachApplicationRoot>("ai-coach");
 
         return services;
     }

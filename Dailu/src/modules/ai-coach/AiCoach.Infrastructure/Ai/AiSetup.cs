@@ -1,4 +1,5 @@
 ﻿using System.ClientModel;
+using AiCoach.Application.Coach;
 using AiCoach.Infrastructure.Options;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,7 @@ internal static class AiSetup
     public static IServiceCollection AddAiClients(this IServiceCollection services)
     {
         services.AddValidateOptions<AiOptions>();
+        services.AddSingleton<IAiErrorClassifier, AiErrorClassifier>();
 
         services
             .AddChatClient(sp =>

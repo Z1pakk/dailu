@@ -1,4 +1,5 @@
 using AiCoach.Application.Persistence;
+using AiCoach.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using SharedInfrastructure.Persistence;
 using SharedKernel.User;
@@ -12,6 +13,9 @@ public sealed class AiCoachDbContext(
 ) : AppDbContextBase(options, currentUserService, timeProvider), IAiCoachDbContext
 {
     public string Schema => AiCoachSchema.NAME;
+
+    public DbSet<ConversationEntity> Conversations { get; set; }
+    public DbSet<ConversationMessageEntity> ConversationMessages { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

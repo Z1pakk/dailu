@@ -1,8 +1,5 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <Folder Include="Endpoints\" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\..\..\shared\SharedKernel\SharedKernel.csproj" />
     <ProjectReference Include="..\AiCoach.Application\AiCoach.Application.csproj" />
   </ItemGroup>

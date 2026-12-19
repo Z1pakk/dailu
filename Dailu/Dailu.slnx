@@ -53,6 +53,7 @@
     <Project Path="src/modules/habit-entry/HabitEntry.Api/HabitEntry.Api.csproj" />
     <Project Path="src/modules/habit-entry/HabitEntry.Application/HabitEntry.Application.csproj" />
     <Project Path="src/modules/habit-entry/HabitEntry.ArchitectureTests/HabitEntry.ArchitectureTests.csproj" />
+    <Project Path="src/modules/habit-entry/HabitEntry.DataTransfer/HabitEntry.DataTransfer.csproj" />
     <Project Path="src/modules/habit-entry/HabitEntry.Domain/HabitEntry.Domain.csproj" />
     <Project Path="src/modules/habit-entry/HabitEntry.Infrastructure/HabitEntry.Infrastructure.csproj" />
     <Project Path="src/modules/habit-entry/HabitEntry.Integrations/HabitEntry.Integrations.csproj" />
