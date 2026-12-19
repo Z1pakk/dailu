@@ -1,0 +1,86 @@
+// Chat bubble (Figma `117:5786`). Corner radius 16, with the tail corner at 4.
+@use 'dailu' as dl;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  padding: dl.space(12) dl.space(16);
+  border-radius: dl.space(16);
+}
+
+// User: ink bubble on the right, as wide as its text.
+:host(.is-user) {
+  align-self: flex-end;
+  max-width: min(75%, 520px);
+  border-top-right-radius: dl.space(4);
+  background: var(--dl-bg-inverse);
+  color: var(--dl-text-inverse);
+}
+
+// Assistant / Streaming: subtle bubble with the Coach head, 520 wide at most.
+:host(.is-assistant) {
+  align-self: flex-start;
+  gap: dl.space(8);
+  width: min(100%, 520px);
+  border: 1px solid var(--dl-border-subtle);
+  border-top-left-radius: dl.space(4);
+  background: var(--dl-bg-subtle);
+  color: var(--p-text-color);
+}
+
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap; // keep the model's line breaks and lists readable
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px; // the speak button's height, so text doesn't shift
+}
+
+.head-icon {
+  font-size: 16px;
+  color: var(--p-primary-color);
+}
+
+.speak {
+  margin-left: auto;
+}
+
+// Figma "caret": 2×18 primary bar after the text while it streams.
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 18px;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--p-primary-color);
+
+  @include dl.motion {
+    animation: caret-blink 1s steps(1) infinite;
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.note {
+  color: var(--p-text-muted-color);
+}
+
+.failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: dl.space(8);
+}
+
+.failure-text {
+  color: var(--p-red-600, var(--dl-red-600));
+}

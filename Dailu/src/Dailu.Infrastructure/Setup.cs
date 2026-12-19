@@ -11,10 +11,12 @@ using Dailu.Infrastructure.ProblemDetails;
 using Dailu.Infrastructure.User;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SharedInfrastructure.Options;
+using SharedKernel.Endpoint;
 
 namespace Dailu.Infrastructure;
 
@@ -27,6 +29,11 @@ public static class Setup
 
         services.AddHttpContextAccessor();
         services.AddCorsServices();
+
+        // {id:strictid} in route templates: StrictId ids arrive as ULIDs, which {id:guid} rejects.
+        services.Configure<RouteOptions>(options =>
+            options.SetParameterPolicy<StrictIdRouteConstraint>(StrictIdRouteConstraint.Name)
+        );
 
         services.AddAuthServices();
 

@@ -1,0 +1,64 @@
+// Thread (Figma `123:7144`): subtle canvas, 24 padding, 14 gap, messages pinned to the bottom.
+@use 'dailu' as dl;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: dl.space(24);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--dl-bg-subtle);
+
+  @include dl.down(md) {
+    padding: dl.space(16);
+  }
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: auto; // few messages: sit at the bottom like the Figma frame
+}
+
+.older {
+  align-self: center;
+  color: var(--p-text-muted-color);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: dl.space(12);
+  flex: 1;
+  text-align: center;
+
+  h2,
+  p {
+    max-width: 440px;
+    margin: 0;
+  }
+}
+
+.state-icon {
+  font-size: 24px;
+  color: var(--p-text-muted-color);
+}
+
+.icon-disc {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--p-highlight-background);
+  font-size: 24px;
+  color: var(--p-primary-color);
+}
+
+.muted {
+  color: var(--p-text-muted-color);
+}

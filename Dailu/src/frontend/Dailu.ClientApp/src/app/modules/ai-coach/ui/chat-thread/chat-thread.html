@@ -1,0 +1,32 @@
+@let items = $items();
+@if (items.length) {
+  <!-- No aria-live here: every streamed delta would be read out. Tool status has role="status". -->
+  <div class="messages">
+    @if ($loadingOlder()) {
+      <span class="dl-mono-sm older">Loading earlier messages…</span>
+    }
+
+    @for (item of items; track item.id) {
+      @if (item.state === 'streaming' && !item.text) {
+        <app-tool-status [label]="item.tool ? toolLabel(item.tool) : 'Thinking…'" />
+      } @else if (item.state === 'streaming' && item.tool) {
+        <app-tool-status [label]="toolLabel(item.tool)" />
+      }
+      <app-chat-bubble [item]="item" (retry)="retry.emit(item.id)" />
+    }
+  </div>
+} @else if ($loading()) {
+  <div class="state">
+    <i class="pi pi-spin pi-spinner state-icon" aria-hidden="true"></i>
+    <p class="dl-body muted">Loading the conversation…</p>
+  </div>
+} @else {
+  <div class="state">
+    <span class="icon-disc" aria-hidden="true"><i class="pi pi-sparkles"></i></span>
+    <h2 class="dl-h3">Ask your coach</h2>
+    <p class="dl-body muted">
+      Ask about your habits, entries and notes — why a streak broke, which day is hardest,
+      what your notes say. Pick a question below or type your own.
+    </p>
+  </div>
+}

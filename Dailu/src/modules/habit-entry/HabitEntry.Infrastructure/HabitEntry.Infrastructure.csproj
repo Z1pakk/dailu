@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\HabitEntry.Api\HabitEntry.Api.csproj" />
     <ProjectReference Include="..\HabitEntry.Application\HabitEntry.Application.csproj" />
+    <ProjectReference Include="..\HabitEntry.DataTransfer\HabitEntry.DataTransfer.csproj" />
     <ProjectReference Include="..\HabitEntry.Domain\HabitEntry.Domain.csproj" />
     <ProjectReference Include="..\HabitEntry.Integrations\HabitEntry.Integrations.csproj" />
     <ProjectReference Include="..\..\..\shared\SharedInfrastructure\SharedInfrastructure.csproj" />

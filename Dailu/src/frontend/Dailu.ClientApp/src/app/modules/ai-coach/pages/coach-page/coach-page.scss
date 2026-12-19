@@ -1,0 +1,97 @@
+// Coach chat (Figma `123:7042`): list card 280 + thread card, 24 gap, 760 tall on desktop.
+@use 'dailu' as dl;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: dl.space(24);
+}
+
+.chat {
+  display: flex;
+  gap: dl.space(24);
+  // Fill the screen below the header, but never shorter than a usable chat or taller than the design.
+  height: clamp(480px, calc(100dvh - 220px), 760px);
+
+  @include dl.down(lg) {
+    height: calc(100dvh - 210px);
+  }
+}
+
+.conversations {
+  flex: 0 0 280px;
+
+  // Small screens: one column, the chat wins. The list stays reachable via "New chat" + history later.
+  @include dl.down(lg) {
+    display: none;
+  }
+}
+
+.thread-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: dl.radius(xl);
+  overflow: clip;
+  background: var(--p-content-background);
+}
+
+// Header (Figma): bottom border, 16/24 padding, 10 gap.
+.thread-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: dl.space(16) dl.space(24);
+  border-bottom: 1px solid var(--dl-border-subtle);
+
+  @include dl.down(md) {
+    padding: dl.space(12) dl.space(16);
+  }
+}
+
+.head-disc {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--p-highlight-background);
+  font-size: 18px;
+  color: var(--p-primary-color);
+}
+
+.head-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.read-only {
+  flex-shrink: 0;
+  padding: dl.space(4) 10px;
+  border-radius: dl.radius(full);
+  background: var(--dl-bg-muted);
+  color: var(--p-text-muted-color);
+}
+
+.read-aloud-wrap {
+  flex-shrink: 0;
+
+  @include dl.down(md) {
+    display: none;
+  }
+}
+
+:host ::ng-deep .read-aloud {
+  border-color: var(--p-content-border-color);
+  border-radius: dl.radius(full);
+}
+
+.thread {
+  flex: 1;
+}

@@ -1,0 +1,67 @@
+// Conversations card (Figma `123:7043`): 280 wide, 24 radius, 22/24 padding, 8 gap.
+@use 'dailu' as dl;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: dl.space(8);
+  min-height: 0;
+  padding: 22px dl.space(24) dl.space(24);
+  border-radius: dl.radius(xl);
+  background: var(--p-content-background);
+}
+
+.new-chat {
+  width: 100%;
+  border-radius: dl.radius(md);
+}
+
+.heading {
+  margin: 0;
+  color: var(--p-text-muted-color);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px dl.space(12);
+  border-radius: dl.radius(md);
+  color: var(--p-text-color);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--dl-bg-subtle);
+  }
+
+  &.is-active {
+    background: var(--p-highlight-background);
+  }
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time,
+.empty {
+  color: var(--p-text-muted-color);
+}
+
+.empty {
+  margin: 0;
+  padding: 10px dl.space(12);
+}

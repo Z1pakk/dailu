@@ -1,0 +1,29 @@
+@let item = $item();
+@if (item.role === 'user') {
+  <p class="dl-body text">{{ item.text }}</p>
+} @else {
+  <div class="head">
+    <i class="pi pi-sparkles head-icon" aria-hidden="true"></i>
+    <span class="dl-label">Coach</span>
+    <!-- Read a reply aloud: Web Speech TTS, phase 3. -->
+    <span class="speak" pTooltip="Coming soon" tooltipPosition="left">
+      <p-button icon="pi pi-volume-up" [text]="true" [rounded]="true" severity="secondary" size="small"
+                ariaLabel="Read this reply aloud" [disabled]="true" />
+    </span>
+  </div>
+
+  @if (item.text || item.state === 'streaming') {
+    <p class="dl-body text">{{ item.text }}@if (item.state === 'streaming') {<span class="caret" aria-hidden="true"></span>}</p>
+  }
+
+  @if (item.state === 'cancelled') {
+    <span class="dl-mono-sm note">stopped</span>
+  } @else if (item.state === 'failed') {
+    <div class="failure" role="alert">
+      <span class="dl-body-sm failure-text">{{ $errorText() }}</span>
+      @if ($canRetry()) {
+        <p-button label="Try again" icon="pi pi-refresh" [text]="true" size="small" (onClick)="retry.emit()" />
+      }
+    </div>
+  }
+}

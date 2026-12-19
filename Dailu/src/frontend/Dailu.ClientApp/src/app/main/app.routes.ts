@@ -10,6 +10,7 @@ import { habitEntryRoutes } from '@habit-entries/habit-entry.routes';
 import { userProfileRoutes } from '../modules/user-profile/user-profile.routes';
 import { integrationRoutes } from '@integrations/integration.routes';
 import { searchRoutes } from '@search/search.routes';
+import { aiCoachRoutes } from '@ai-coach/ai-coach.routes';
 
 export const routes: Routes = [
   {
@@ -40,6 +41,7 @@ export const routes: Routes = [
       ...tagRoutes,
       ...habitEntryRoutes,
       ...searchRoutes,
+      ...aiCoachRoutes,
       // Before the profile routes: it owns the old `profile/integrations` redirects.
       ...integrationRoutes,
       ...userProfileRoutes,

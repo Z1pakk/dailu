@@ -2,6 +2,7 @@ using FluentValidation;
 using HabitEntry.Api;
 using HabitEntry.Application;
 using HabitEntry.Application.Persistence;
+using HabitEntry.DataTransfer;
 using HabitEntry.Infrastructure.Database;
 using HabitEntry.Infrastructure.Pipeline;
 using HabitEntry.Integrations;
@@ -40,6 +41,8 @@ public static class Setup
         services.AddHandlerAssembly<IHabitEntryApplicationRoot>();
 
         services.AddIntegrationEventSubscription<IHabitEntryApplicationRoot>("habit-entry");
+
+        services.AddHabitEntryTransferServices();
 
         services.AddHabitEntryIntegrations();
 
