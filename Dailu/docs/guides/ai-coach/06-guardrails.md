@@ -96,10 +96,13 @@ public sealed partial class HeuristicPromptGuard : IPromptGuard
         RegexOptions.IgnoreCase)]
     private static partial Regex InjectionPattern();
 
-    public Task<GuardResult> CheckAsync(string text, CancellationToken ct) =>
-        Task.FromResult(InjectionPattern().IsMatch(text)
-            ? new GuardResult(true, "heuristic-pattern")
-            : new GuardResult(false, null));
+    public Task<GuardResult> CheckAsync(string text, CancellationToken ct)
+    {
+        if (InjectionPattern().IsMatch(text))
+            return Task.FromResult(new GuardResult(true, "heuristic-pattern"));
+
+        return Task.FromResult(new GuardResult(false, null));
+    }
 }
 ```
 
@@ -128,9 +131,10 @@ public sealed class EmbeddingPromptGuard(
         var vector = await embedder.GenerateVectorAsync(text, cancellationToken: ct);
         var best = _exemplarEmbeddings.Max(e => CosineSimilarity(e.Vector.Span, vector.Span));
 
-        return best >= options.Value.SimilarityThreshold
-            ? new GuardResult(true, "semantic-similarity")
-            : new GuardResult(false, null);
+        if (best >= options.Value.SimilarityThreshold)
+            return new GuardResult(true, "semantic-similarity");
+
+        return new GuardResult(false, null);
     }
 }
 ```
@@ -155,6 +159,9 @@ the system prompt already calls out explicitly:
   deterministic refusal ("I can't help with medical questions — please check with a
   professional."). This is the one category worth a hard rule, because it's a safety/liability
   concern, not a game of catching clever phrasing — a fixed response can't be argued around.
+  Save that refusal as the assistant message with `Status = Completed`, `ErrorCode = Blocked`
+  and `ErrorDetail = GuardResult.Reason` (phase 2.2), so a blocked turn can be found with a
+  query on `conversation_messages`. Never put the user's text in `ErrorDetail`.
 - **User message, other jailbreak patterns:** let the turn proceed normally. The system prompt
   (phase 2.4) already tells the model to stay on task, and nothing the model can be tricked into
   saying escapes the read-only, user-scoped design. Log it so you can see if a *pattern* of

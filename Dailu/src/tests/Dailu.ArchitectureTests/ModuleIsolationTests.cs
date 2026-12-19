@@ -82,6 +82,7 @@ public class ModuleIsolationTests
             HabitEntry.Api.AssemblyReference.Assembly,
             HabitEntry.Infrastructure.AssemblyReference.Assembly,
             HabitEntry.Integrations.AssemblyReference.Assembly,
+            HabitEntry.DataTransfer.AssemblyReference.Assembly,
         ],
         ["HabitUser"] =
         [
@@ -130,11 +131,7 @@ public class ModuleIsolationTests
     };
 
     private static readonly Architecture Architecture = new ArchLoader()
-        .LoadAssemblies(
-            AllAssemblies.Values
-                .SelectMany(a => a)
-                .Distinct()
-                .ToArray())
+        .LoadAssemblies(AllAssemblies.Values.SelectMany(a => a).Distinct().ToArray())
         .Build();
 
     [Theory]
@@ -159,11 +156,16 @@ public class ModuleIsolationTests
 
         foreach (var forbiddenAssembly in forbiddenAssemblies)
         {
-            var forbiddenLayer = Types().That()
+            var forbiddenLayer = Types()
+                .That()
                 .ResideInAssembly(forbiddenAssembly)
                 .As(forbiddenAssembly.GetName().Name!);
 
-            var singleRule = Types().That().Are(moduleLayer).Should().NotDependOnAny(forbiddenLayer);
+            var singleRule = Types()
+                .That()
+                .Are(moduleLayer)
+                .Should()
+                .NotDependOnAny(forbiddenLayer);
             rule = rule is null ? singleRule : rule.And(singleRule);
         }
 

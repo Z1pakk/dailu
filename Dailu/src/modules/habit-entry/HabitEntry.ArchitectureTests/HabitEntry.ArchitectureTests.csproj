@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\tests\Test.SharedKernel\Test.SharedKernel.csproj" />
+    <ProjectReference Include="..\HabitEntry.DataTransfer\HabitEntry.DataTransfer.csproj" />
     <ProjectReference Include="..\HabitEntry.Infrastructure\HabitEntry.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>

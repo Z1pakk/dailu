@@ -1,6 +1,5 @@
 ﻿using System.Collections.Frozen;
 using Dailu.Events;
-using Dailu.Infrastructure.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.Event;
 

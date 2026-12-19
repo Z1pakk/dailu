@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using SharedInfrastructure.Event;
 using SharedKernel.Event;
 
 namespace Dailu.Infrastructure.Messaging;

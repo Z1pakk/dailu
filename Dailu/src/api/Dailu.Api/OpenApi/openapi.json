@@ -736,10 +736,74 @@
         }
       }
     },
-    "/api/ai-coach/ping": {
+    "/api/ai-coach/conversations/{id}/messages": {
+      "post": {
+        "tags": [
+          "AiCoach"
+        ],
+        "operationId": "SendCoachMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareCoachTurnCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
       "get": {
         "tags": [
           "AiCoach"
+        ],
+        "operationId": "GetConversationMessages",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -747,10 +811,82 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AnonymousTypeOfstring"
+                  "$ref": "#/components/schemas/GetConversationMessagesResponse"
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/ai-coach/conversations": {
+      "post": {
+        "tags": [
+          "AiCoach"
+        ],
+        "operationId": "CreateConversation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConversationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateConversationResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "AiCoach"
+        ],
+        "operationId": "GetConversations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetConversationsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai-coach/conversations/{id}": {
+      "delete": {
+        "tags": [
+          "AiCoach"
+        ],
+        "operationId": "DeleteConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -1005,6 +1141,51 @@
       },
       "AutomationSource": {
         "type": "integer"
+      },
+      "ConversationResponseModel": {
+        "required": [
+          "id",
+          "title",
+          "lastMessageAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "title": {
+            "type": "string"
+          },
+          "lastMessageAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConversationRole": {
+        "type": "integer"
+      },
+      "CreateConversationCommand": {
+        "required": [
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateConversationResponse": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          }
+        }
       },
       "CreateHabitCommand": {
         "required": [
@@ -1261,6 +1442,38 @@
       },
       "FrequencyType": {
         "type": "integer"
+      },
+      "GetConversationMessagesResponse": {
+        "required": [
+          "messages",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageResponseModel"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GetConversationsResponse": {
+        "required": [
+          "conversations"
+        ],
+        "type": "object",
+        "properties": {
+          "conversations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationResponseModel"
+            }
+          }
+        }
       },
       "GetGithubProfileResponse": {
         "required": [
@@ -1898,6 +2111,7 @@
         "type": "integer"
       },
       "Id": { },
+      "IdOfConversationEntity": { },
       "IdOfHabitEntryModel": { },
       "IdOfHabitResponseModel": { },
       "IdOfTagModel": { },
@@ -2259,6 +2473,51 @@
           }
         }
       },
+      "MessageErrorCode": {
+        "type": "integer"
+      },
+      "MessageResponseModel": {
+        "required": [
+          "id",
+          "role",
+          "content",
+          "status",
+          "errorCode",
+          "createdAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ConversationRole"
+          },
+          "content": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MessageStatus"
+          },
+          "errorCode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MessageErrorCode"
+              }
+            ]
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MessageStatus": {
+        "type": "integer"
+      },
       "MilestoneRequestModel": {
         "required": [
           "target",
@@ -2306,6 +2565,21 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "PrepareCoachTurnCommand": {
+        "required": [
+          "conversationId",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "$ref": "#/components/schemas/IdOfConversationEntity"
+          },
+          "content": {
+            "type": "string"
           }
         }
       },

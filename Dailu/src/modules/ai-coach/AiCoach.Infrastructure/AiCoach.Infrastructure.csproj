@@ -24,7 +24,6 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Database\Configurations\" />
     <Folder Include="Database\Migrations\" />
   </ItemGroup>
   <ItemGroup>

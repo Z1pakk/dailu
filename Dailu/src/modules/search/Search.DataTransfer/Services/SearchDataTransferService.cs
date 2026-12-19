@@ -18,10 +18,23 @@ public interface ISearchDataTransferService
         DateTime? toUtc = null,
         CancellationToken cancellationToken = default
     );
+
+    Task<IReadOnlyList<NoteSearchResultModel>> SearchNotesAsync(
+        string query,
+        int take,
+        DateTime? fromUtc = null,
+        DateTime? toUtc = null,
+        CancellationToken cancellationToken = default
+    );
 }
 
 public class SearchDataTransferService(ISearchService search) : ISearchDataTransferService
 {
+    private static readonly IReadOnlySet<SearchEntityType> NotesOnly = new HashSet<SearchEntityType>
+    {
+        SearchEntityType.HabitEntry,
+    };
+
     public async Task<IReadOnlyList<SearchResultModel>> SearchAsync(
         string query,
         IReadOnlySet<SearchEntityType>? types,
@@ -40,6 +53,36 @@ public class SearchDataTransferService(ISearchService search) : ISearchDataTrans
                 h.HabitName,
                 h.DisplayText,
                 h.OccurredAtUtc,
+                MatchedByText: h.Match.HasFlag(SearchMatch.Text),
+                MatchedByMeaning: h.Match.HasFlag(SearchMatch.Semantic)
+            ))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<NoteSearchResultModel>> SearchNotesAsync(
+        string query,
+        int take,
+        DateTime? fromUtc = null,
+        DateTime? toUtc = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var hits = await search.SearchAsync(
+            query,
+            NotesOnly,
+            take,
+            fromUtc,
+            toUtc,
+            cancellationToken
+        );
+
+        return hits.Where(h => h.HabitId is not null && h.OccurredAtUtc is not null) // safety net, note hits always have both
+            .Select(h => new NoteSearchResultModel(
+                HabitEntryId: h.EntityId,
+                HabitId: h.HabitId!.Value,
+                HabitName: h.HabitName,
+                OccurredAtUtc: h.OccurredAtUtc!.Value,
+                Text: h.DisplayText,
                 MatchedByText: h.Match.HasFlag(SearchMatch.Text),
                 MatchedByMeaning: h.Match.HasFlag(SearchMatch.Semantic)
             ))
