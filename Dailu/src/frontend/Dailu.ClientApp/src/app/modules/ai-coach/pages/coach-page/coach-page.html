@@ -1,0 +1,30 @@
+<app-page-header heading="Coach">
+  <span subtitle>Ask about your habits, entries and notes · read-only</span>
+</app-page-header>
+
+<div class="chat">
+  <app-conversation-list class="conversations" [conversations]="store.$conversations()" [activeId]="store.$activeId()" />
+
+  <section class="thread-card" aria-label="Chat with the coach">
+    <header class="thread-head">
+      <span class="head-disc" aria-hidden="true"><i class="pi pi-sparkles"></i></span>
+      <h2 class="dl-label head-title">{{ store.$activeConversation()?.title ?? 'New chat' }}</h2>
+      <span class="dl-mono-sm read-only">read-only</span>
+      <!-- Read every reply aloud: Web Speech TTS, phase 3. -->
+      <span class="read-aloud-wrap" pTooltip="Coming soon" tooltipPosition="bottom">
+        <p-button label="Read aloud" icon="pi pi-volume-up" [outlined]="true" severity="secondary" size="small"
+                  styleClass="read-aloud" [disabled]="true" />
+      </span>
+    </header>
+
+    <app-chat-thread class="thread"
+                     [items]="store.$items()"
+                     [loading]="store.$loadingThread()"
+                     [loadingOlder]="store.$loadingOlder()"
+                     [hasMore]="store.$hasMore()"
+                     (loadOlder)="store.loadOlder()"
+                     (retry)="store.retry($event)" />
+
+    <app-chat-input [busy]="store.$busy()" (send)="store.send($event)" (stop)="store.stop()" />
+  </section>
+</div>

@@ -1,0 +1,21 @@
+<!-- "New chat" only clears the screen: the first send creates the conversation (no empty chats). -->
+<a pButton routerLink="/app/coach" size="small" class="new-chat" label="+ New chat"></a>
+
+<h2 class="dl-eyebrow heading">Recent</h2>
+
+@if ($conversations().length) {
+  <ul class="list">
+    @for (conversation of $conversations(); track conversation.id) {
+      @let active = conversation.id === $activeId();
+      <li>
+        <a class="item" [class.is-active]="active" [attr.aria-current]="active ? 'page' : null"
+           [routerLink]="['/app/coach', conversation.id]">
+          <span class="dl-label title">{{ conversation.title }}</span>
+          <span class="dl-mono-sm time">{{ conversationTime(conversation.lastMessageAtUtc) }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="dl-body-sm empty">Your chats show up here.</p>
+}

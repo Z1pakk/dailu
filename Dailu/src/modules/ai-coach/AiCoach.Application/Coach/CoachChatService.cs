@@ -102,48 +102,106 @@ public class CoachChatService(
             }
         }
 
-        // Restore late: the stream can run for many seconds, and a send from another tab in the
-        // meantime changes the row's Version. Loading now keeps the concurrency window tiny.
-        var aggregate = await RestoreAsync(conversationId);
-
-        // the aggregate applies "(no answer)", cuts ErrorDetail and raises the summary event
-        var savedId = aggregate.AddAssistantReply(
+        var savedId = await SaveReplyAsync(
+            conversationId,
             reply.ToString(),
             status,
             errorCode,
-            errorDetail,
-            time.GetUtcNow().UtcDateTime
+            errorDetail
         );
-
-        dbContext.Conversations.Update(aggregate.ToEntity()); // tracked → its event is collected
-        dbContext.ConversationMessages.AddRange(aggregate.ConsumeNewMessages());
-
-        await dbContext.SaveChangesAsync(CancellationToken.None); // save even if the client disconnected
-
-        var events = dbContext.ConsumeEvents();
-        if (events.Count > 0)
-        {
-            await eventDispatcher.SendAsync(events, CancellationToken.None);
-        }
 
         if (status == MessageStatus.Cancelled)
         {
             yield break; // nobody is listening any more
         }
 
+        // The reply couldn't be saved: still end the stream, or the client waits forever.
+        if (savedId is null)
+        {
+            yield return new(
+                new CoachStreamEvent(ErrorCode: MessageErrorCode.Unknown),
+                CoachStreamEventTypes.Error
+            );
+            yield break;
+        }
+
         if (status == MessageStatus.Failed)
         {
             yield return new(
-                new CoachStreamEvent(MessageId: savedId.ToId(), ErrorCode: errorCode),
+                new CoachStreamEvent(MessageId: savedId.Value.ToId(), ErrorCode: errorCode),
                 CoachStreamEventTypes.Error
             );
             yield break; // "error" ends the stream; no "done" after it
         }
 
         yield return new(
-            new CoachStreamEvent(MessageId: savedId.ToId()),
+            new CoachStreamEvent(MessageId: savedId.Value.ToId()),
             CoachStreamEventTypes.Done
         );
+    }
+
+    /// <summary>
+    /// Saves the reply and publishes the turn event. Returns null when saving failed (logged):
+    /// a separate method because an iterator can't <c>yield</c> inside a try with a catch.
+    /// </summary>
+    private async Task<Id<ConversationMessageEntity>?> SaveReplyAsync(
+        Id<ConversationEntity> conversationId,
+        string reply,
+        MessageStatus status,
+        MessageErrorCode? errorCode,
+        string? errorDetail
+    )
+    {
+        try
+        {
+            // Restore late: the stream can run for many seconds, and a send from another tab in
+            // the meantime changes the row's Version. Loading now keeps the concurrency window tiny.
+            var aggregate = await RestoreAsync(conversationId);
+
+            // the aggregate applies "(no answer)", cuts ErrorDetail and raises the summary event
+            var savedId = aggregate.AddAssistantReply(
+                reply,
+                status,
+                errorCode,
+                errorDetail,
+                time.GetUtcNow().UtcDateTime
+            );
+
+            // PrepareCoachTurnCommand ran on this same scoped DbContext and left its copy of the
+            // conversation tracked; attaching a second instance with the same key would throw.
+            DetachConversation(conversationId);
+
+            dbContext.Conversations.Update(aggregate.ToEntity()); // tracked → its event is collected
+            dbContext.ConversationMessages.AddRange(aggregate.ConsumeNewMessages());
+
+            await dbContext.SaveChangesAsync(CancellationToken.None); // save even if the client left
+
+            var events = dbContext.ConsumeEvents();
+            if (events.Count > 0)
+            {
+                await eventDispatcher.SendAsync(events, CancellationToken.None);
+            }
+
+            return savedId;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(
+                ex,
+                "Saving the coach reply failed in conversation {ConversationId}",
+                conversationId
+            );
+            return null;
+        }
+    }
+
+    private void DetachConversation(Id<ConversationEntity> conversationId)
+    {
+        var tracked = dbContext.Conversations.Local.FirstOrDefault(c => c.Id == conversationId);
+        if (tracked is not null)
+        {
+            dbContext.Conversations.Entry(tracked).State = EntityState.Detached;
+        }
     }
 
     private ChatOptions BuildOptions() =>

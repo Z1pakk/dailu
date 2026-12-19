@@ -33,7 +33,8 @@
       "@habit-entries/*": ["./src/app/modules/habit-entries/*"],
       "@user-profile/*": ["./src/app/modules/user-profile/*"],
       "@integrations/*": ["./src/app/modules/integrations/*"],
-      "@search/*": ["./src/app/modules/search/*"]
+      "@search/*": ["./src/app/modules/search/*"],
+      "@ai-coach/*": ["./src/app/modules/ai-coach/*"]
     }
   },
   "angularCompilerOptions": {

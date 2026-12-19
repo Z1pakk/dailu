@@ -17,22 +17,23 @@ internal static class GetConversationMessagesEndpoint
     internal static IEndpointConventionBuilder MapGetConversationMessages(
         this IEndpointRouteBuilder app
     ) =>
-        app.MapGet("/conversations/{id:guid}/messages", HandleAsync)
+        app.MapGet("/conversations/{id:strictid}/messages", HandleAsync)
             .Produces<GetConversationMessagesResponse>(StatusCodes.Status200OK)
             .RequireAuthorization()
             .WithName("GetConversationMessages");
 
+    // Id binds from the ULID the client sends (Id.TryParse); a bad `before` is a 400.
     private static async Task<IResult> HandleAsync(
-        Guid id,
-        Guid? before,
+        Id id,
+        Id? before,
         int? take,
         ISender sender,
         CancellationToken ct
     )
     {
         var query = new GetConversationMessagesQuery(
-            new Id(id),
-            ToId(before),
+            id,
+            before,
             take ?? GetConversationMessagesQuery.DefaultTake
         );
 
@@ -45,15 +46,5 @@ internal static class GetConversationMessagesEndpoint
         return TypedResults.Ok(
             new GetConversationMessagesResponse(result.Value.Messages, result.Value.HasMore)
         );
-    }
-
-    private static Id? ToId(Guid? value)
-    {
-        if (value is null)
-        {
-            return null;
-        }
-
-        return new Id(value.Value);
     }
 }

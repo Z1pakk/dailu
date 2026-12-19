@@ -15,7 +15,7 @@ internal static class UpdateHabitEntry
     )
     {
         return app.MapPut(
-                "/{id}",
+                "/{id:strictid}",
                 async (
                     Id<HabitEntryModel> id,
                     UpdateHabitEntryCommand command,

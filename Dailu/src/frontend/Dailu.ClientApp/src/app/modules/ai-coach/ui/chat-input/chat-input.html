@@ -1,0 +1,31 @@
+<div class="chips" role="group" aria-label="Suggested questions">
+  @for (prompt of prompts; track prompt) {
+    <button type="button" class="chip dl-label" [disabled]="$busy()" (click)="sendPrompt(prompt)">
+      <i class="pi pi-sparkles" aria-hidden="true"></i>
+      {{ prompt }}
+    </button>
+  }
+</div>
+
+<form class="row" (submit)="$event.preventDefault(); submit()">
+  <input pInputText class="field" type="text" placeholder="Ask about your habits…" aria-label="Message the coach"
+         autocomplete="off" [maxLength]="maxLength" [value]="$text()" (input)="onInput($event)" />
+
+  <!-- Voice input: Web Speech STT, phase 3. -->
+  <span pTooltip="Coming soon" tooltipPosition="top">
+    <p-button icon="pi pi-microphone" [outlined]="true" [rounded]="true" severity="secondary"
+              styleClass="round-btn" ariaLabel="Speak your message" [disabled]="true" />
+  </span>
+
+  @if ($busy()) {
+    <p-button icon="pi pi-stop" [rounded]="true" severity="secondary" styleClass="round-btn"
+              ariaLabel="Stop the reply" pTooltip="Stop" tooltipPosition="top" (onClick)="stop.emit()" />
+  } @else {
+    <p-button type="submit" icon="pi pi-send" [rounded]="true" styleClass="round-btn"
+              ariaLabel="Send" [disabled]="!$canSend()" />
+  }
+</form>
+
+<p class="dl-mono-sm footnote">
+  The coach reads your habits, entries and notes to answer. It can't change anything — you stay in control.
+</p>
