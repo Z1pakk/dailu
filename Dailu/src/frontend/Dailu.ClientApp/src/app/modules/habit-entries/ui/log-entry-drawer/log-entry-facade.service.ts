@@ -20,6 +20,7 @@ import { HabitEntryModel } from '@habit-entries/models/habit-entry.model';
 import { HabitEntryNotesSchema, HabitEntryValueSchema } from '@habit-entries/schemas/habit-entry.schemas';
 import { DayMode, entryDay, entrySummary, habitOptions, toEntryRequest } from '@habit-entries/lib/log-entry';
 import { partialStreak } from '@habits/lib/habit-streaks';
+import { completedEntries } from '@habits/lib/habit-day';
 import { anyTimeLane } from '@habits/lib/habit-today';
 import { formatDuration } from '@shared/lib/date/format-duration';
 import { localDay } from '@shared/lib/date/local-day';
@@ -94,7 +95,7 @@ export class LogEntryFacadeService {
     }
     const entries = this._$entries();
     const alreadyToday = entries.some((e) => !e.isArchived && e.habitId === habit.id && localDay(e.completedAtUtc) === this.today);
-    return entrySummary(habit, this.$day(), this.today, partialStreak(entries, this.today).current, alreadyToday);
+    return entrySummary(habit, this.$day(), this.today, partialStreak(completedEntries(this._$habits(), entries), this.today).current, alreadyToday);
   });
 
   constructor() {

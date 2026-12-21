@@ -3,6 +3,7 @@ import { HabitEntryModel } from '@habit-entries/models/habit-entry.model';
 import { clockSpan, isScheduledOn } from '@habits/lib/habit-schedule';
 import { formatDuration } from '@shared/lib/date/format-duration';
 import { localDay } from '@shared/lib/date/local-day';
+import { completedEntries } from '@habits/lib/habit-day';
 
 /*
  * "Your day on the clock" on the Habits page: today's timed habits as slots on the same
@@ -41,7 +42,9 @@ export function dayTimeline(
   const today = localDay(now);
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const doneToday = new Set(
-    entries.filter((e) => !e.isArchived && localDay(e.completedAtUtc) === today).map((e) => e.habitId),
+    completedEntries(habits, entries)
+      .filter((e) => localDay(e.completedAtUtc) === today)
+      .map((e) => e.habitId),
   );
 
   let planned = 0;

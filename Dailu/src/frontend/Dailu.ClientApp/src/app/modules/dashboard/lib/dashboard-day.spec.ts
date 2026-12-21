@@ -240,6 +240,7 @@ describe('dashboard-day', () => {
       isAutomated: source !== 'manual',
       source,
       sourceLabel: isDone ? 'by you' : '',
+      progressLabel: null,
       timing,
     });
     const atSeven = { at: '07:00:00', durationMinutes: 45 };

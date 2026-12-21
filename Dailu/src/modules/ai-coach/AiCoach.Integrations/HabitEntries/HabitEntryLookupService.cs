@@ -43,7 +43,8 @@ public sealed class HabitEntryLookupService(IHabitEntryDataTransferService entri
                 s.TotalValue,
                 s.EntriesByWeekday,
                 s.FirstEntryUtc,
-                s.LastEntryUtc
+                s.LastEntryUtc,
+                s.DayTotals
             ))
             .ToList();
     }

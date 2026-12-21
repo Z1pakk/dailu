@@ -15,6 +15,12 @@
   }
 }
 
+// Coach page: grow with the messages, the page scrolls.
+:host(.is-page-scroll) {
+  overflow-y: visible;
+  overscroll-behavior: auto;
+}
+
 .messages {
   display: flex;
   flex-direction: column;

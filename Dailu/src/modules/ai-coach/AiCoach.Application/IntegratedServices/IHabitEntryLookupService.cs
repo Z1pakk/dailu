@@ -17,7 +17,8 @@ public sealed record CoachEntryStats(
     long TotalValue,
     IReadOnlyDictionary<DayOfWeek, int> EntriesByWeekday,
     DateTime? FirstEntryUtc,
-    DateTime? LastEntryUtc
+    DateTime? LastEntryUtc,
+    IReadOnlyList<long> DayTotals // sum of entry values per day with entries
 );
 
 public interface IHabitEntryLookupService

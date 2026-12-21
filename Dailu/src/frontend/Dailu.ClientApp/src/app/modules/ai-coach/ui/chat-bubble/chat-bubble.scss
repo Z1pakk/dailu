@@ -31,7 +31,107 @@
 .text {
   margin: 0;
   overflow-wrap: anywhere;
-  white-space: pre-wrap; // keep the model's line breaks and lists readable
+  white-space: pre-wrap; // keep the user's line breaks
+}
+
+// Coach reply rendered from Markdown. marked already turns line breaks into <br>,
+// so pre-wrap would add blank lines between its tags.
+.md {
+  white-space: normal;
+}
+
+// [innerHTML] content gets no view encapsulation attributes, so reach it with ::ng-deep.
+:host ::ng-deep .md {
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  p,
+  ul,
+  ol,
+  pre,
+  blockquote {
+    margin: 0 0 dl.space(8);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: dl.space(12) 0 dl.space(4);
+    font-size: inherit;
+    font-weight: 600;
+  }
+
+  ul,
+  ol {
+    padding-left: dl.space(20);
+  }
+
+  li + li {
+    margin-top: dl.space(4);
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  a {
+    color: var(--p-primary-color);
+    text-decoration: underline;
+  }
+
+  code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-family: var(--dl-font-mono, monospace);
+    font-size: 0.9em;
+    background: var(--dl-border-subtle);
+  }
+
+  pre {
+    overflow-x: auto;
+    padding: dl.space(8);
+    border-radius: dl.space(8);
+    background: var(--dl-border-subtle);
+
+    code {
+      padding: 0;
+      background: none;
+    }
+  }
+
+  blockquote {
+    padding-left: dl.space(12);
+    border-left: 2px solid var(--dl-border-subtle);
+    color: var(--p-text-muted-color);
+  }
+
+  hr {
+    margin: dl.space(12) 0;
+    border: 0;
+    border-top: 1px solid var(--dl-border-subtle);
+  }
+
+  // Streaming caret after the last text: in the last list item, else in the last block.
+  &.is-streaming > :last-child:not(ul, ol)::after,
+  &.is-streaming > :is(ul, ol):last-child > li:last-child::after {
+    content: '';
+    display: inline-block;
+    width: 2px;
+    height: 18px;
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    background: var(--p-primary-color);
+
+    @include dl.motion {
+      animation: dl-caret-blink 1s steps(1) infinite; // global keyframes, see styles.scss
+    }
+  }
 }
 
 .head {

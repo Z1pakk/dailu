@@ -3,6 +3,7 @@ import { parseISO } from 'date-fns/parseISO';
 import { startOfWeek } from 'date-fns/startOfWeek';
 import { HabitModel } from '@habits/models/habit.model';
 import { HabitEntryModel } from '@habit-entries/models/habit-entry.model';
+import { completedEntries } from '@habits/lib/habit-day';
 import { frequencyTypes } from '@habits/enums/frequency-type.enum';
 import { hasFixedDays, matchesDay, timesPerPeriod } from '@habits/lib/habit-schedule';
 import { TagModel } from '@tags/models/tag.model';
@@ -103,13 +104,15 @@ export function tagCards(
   query = '',
 ): TagCard[] {
   const active = habits.filter((h) => !h.isArchived);
-  const doneToday = new Set(entries.filter((e) => !e.isArchived && localDay(e.completedAtUtc) === today).map((e) => e.habitId));
+  // Only days a measurable habit reached its target count as done.
+  const completed = completedEntries(habits, entries);
+  const doneToday = new Set(completed.filter((e) => localDay(e.completedAtUtc) === today).map((e) => e.habitId));
   const cards = tags.map((tag): TagCard => {
     const tagged = active.filter((h) => h.tags.some((t) => t.id === tag.id));
     let done = 0;
     let expected = 0;
     for (const habit of tagged) {
-      const week = weekProgress(habit, entries, today);
+      const week = weekProgress(habit, completed, today);
       done += week.done;
       expected += week.expected;
     }

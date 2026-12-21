@@ -18,3 +18,10 @@
 </div>
 
 <app-main-tabbar class="layout-tabbar" />
+
+<!-- Floating coach chat, opened by the floating coach button. Lazy: its code loads on first open. -->
+@if (coachOverlay.$open()) {
+  @defer (on immediate) {
+    <app-coach-overlay />
+  }
+}

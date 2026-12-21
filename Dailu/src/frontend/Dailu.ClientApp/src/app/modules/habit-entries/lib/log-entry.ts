@@ -8,6 +8,7 @@ import { habitTypes } from '@habits/enums/habit-type.enum';
 import { isAutomated, sourceLabel } from '@habits/lib/habit-progress';
 import { scheduleLabel } from '@habits/lib/habit-schedule';
 import { isDueToday } from '@habits/lib/habit-today';
+import { completedEntries, dayProgressLabel, dayStatus } from '@habits/lib/habit-day';
 import { localDay } from '@shared/lib/date/local-day';
 
 /*
@@ -43,8 +44,9 @@ export function habitOptions(
   entries: readonly HabitEntryModel[],
   today: string,
 ): HabitOption[] {
+  // Done = completed today: a measurable habit below its target stays due (in progress).
   const firstToday = new Map<string, string>();
-  for (const e of [...entries].filter((x) => !x.isArchived).sort((a, b) => a.completedAtUtc.localeCompare(b.completedAtUtc))) {
+  for (const e of completedEntries(habits, entries).sort((a, b) => a.completedAtUtc.localeCompare(b.completedAtUtc))) {
     if (localDay(e.completedAtUtc) === today && !firstToday.has(e.habitId)) {
       firstToday.set(e.habitId, format(parseISO(e.completedAtUtc), 'HH:mm'));
     }
@@ -54,6 +56,10 @@ export function habitOptions(
     .map((h, index) => {
       let state: HabitOptionState = isDueToday(h, entries, today) ? 'due' : 'not-due';
       let hint = state === 'due' ? `due · ${sourceLabel(h)}` : scheduleLabel(h);
+      if (dayStatus(h, entries, today) === 'progress') {
+        state = 'due';
+        hint = `in progress · ${dayProgressLabel(h, entries, today)}`;
+      }
       const doneAt = firstToday.get(h.id);
       if (doneAt) {
         state = 'done';

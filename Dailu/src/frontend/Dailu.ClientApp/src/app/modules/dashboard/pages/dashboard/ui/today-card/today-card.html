@@ -35,6 +35,9 @@
               }
             </button>
             <span class="today-name">{{ habit.name }}</span>
+            @if (habit.progressLabel) {
+              <span class="dl-mono-sm today-progress">{{ habit.progressLabel }}</span>
+            }
             @if (habit.sourceLabel) {
               <span class="pill">{{ habit.sourceLabel }}</span>
             } @else if (habit.isAutomated) {

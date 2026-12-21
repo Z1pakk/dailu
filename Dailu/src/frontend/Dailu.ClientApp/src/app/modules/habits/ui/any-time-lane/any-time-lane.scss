@@ -212,3 +212,10 @@
     font-size: 9px;
   }
 }
+
+// A measurable habit on its way to its target: "6,200 / 10,000 steps".
+.pill-progress {
+  margin-left: dl.space(4);
+  color: var(--p-primary-color);
+  font-variant-numeric: tabular-nums;
+}

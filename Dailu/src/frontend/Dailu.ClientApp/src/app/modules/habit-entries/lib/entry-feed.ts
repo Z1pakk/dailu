@@ -5,6 +5,7 @@ import { HabitModel } from '@habits/models/habit.model';
 import { HabitEntryModel } from '@habit-entries/models/habit-entry.model';
 import { habitTypes } from '@habits/enums/habit-type.enum';
 import { habitEntrySources } from '@habit-entries/enums/habit-entry-source.enum';
+import { completedEntries, dayProgressLabel, dayStatus } from '@habits/lib/habit-day';
 import { trackedHabits } from '@dashboard/lib/dashboard-day';
 import { isAutomated, sourceLabel } from '@habits/lib/habit-progress';
 import { isScheduledOn } from '@habits/lib/habit-schedule';
@@ -92,9 +93,10 @@ export function entryFeed(
   const needle = query.trim().toLowerCase();
   const live = entries.filter((e) => !e.isArchived);
 
-  // Progress per day uses every entry, so filters don't change "4 of 6 done".
+  // Progress per day uses every entry, so filters don't change "4 of 6 done". Only days a
+  // measurable habit reached its target count as done.
   const doneByDay = new Map<string, Set<string>>();
-  for (const e of live) {
+  for (const e of completedEntries(habits, live)) {
     const day = localDay(e.completedAtUtc);
     (doneByDay.get(day) ?? doneByDay.set(day, new Set()).get(day)!).add(e.habitId);
   }
@@ -156,7 +158,7 @@ export function entryFeed(
           time: null,
           sourceLabel: 'missed',
           isAuto: isAutomated(h),
-          detail: isAutomated(h) ? 'no matching activity' : 'not logged',
+          detail: missedDetail(h, live, day),
           day,
         });
       }
@@ -182,4 +184,15 @@ export function entryFeed(
     (live.some((e) => localDay(e.completedAtUtc) < from) || tracked.some((h) => createdDay(h) < from));
 
   return { days: feedDays, counts: { total: shown.length, auto, manual: shown.length - auto }, hasEarlier };
+}
+
+/** Why a scheduled day counts as missed: nothing came in, or not enough ("6,200 / 10,000 steps"). */
+function missedDetail(habit: HabitModel, entries: readonly HabitEntryModel[], day: string): string {
+  if (dayStatus(habit, entries, day) === 'progress') {
+    return `below target · ${dayProgressLabel(habit, entries, day)}`;
+  }
+  if (isAutomated(habit)) {
+    return 'no matching activity';
+  }
+  return 'not logged';
 }

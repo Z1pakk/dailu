@@ -94,7 +94,7 @@ describe('entry-feed', () => {
   });
 
   it('should add missed rows for past days only, after the entries', () => {
-    const feed = entryFeed([read, run], [entry('read', '2026-11-04'), entry('read', TODAY)], opts({ days: 2 }));
+    const feed = entryFeed([read, run], [entry('read', '2026-11-04', '10:00', { value: 20 }), entry('read', TODAY, '10:00', { value: 20 })], opts({ days: 2 }));
     const yesterday = feed.days.find((d) => d.day === '2026-11-04')!;
     expect(yesterday.rows.map((r) => r.kind)).toEqual(['entry', 'missed']);
     expect(yesterday.rows[1]).toEqual(jasmine.objectContaining({ habitId: 'run', time: null, detail: 'no matching activity' }));
@@ -131,8 +131,16 @@ describe('entry-feed', () => {
     const yesterday = feed.days.find((d) => d.day === '2026-11-04');
     // The auto filter hides Read's manual entry, but the day's progress still counts it.
     expect(yesterday).toBeUndefined();
-    const all = entryFeed([read, run], [entry('read', '2026-11-04')], opts({ days: 2 })).days.find((d) => d.day === '2026-11-04')!;
+    const all = entryFeed([read, run], [entry('read', '2026-11-04', '10:00', { value: 20 })], opts({ days: 2 })).days.find((d) => d.day === '2026-11-04')!;
     expect([all.done, all.total]).toEqual([1, 2]);
+  });
+
+  it('should count a measurable habit below its target as missed, with how far it got', () => {
+    const feed = entryFeed([read], [entry('read', '2026-11-04', '10:00', { value: 12 })], opts({ days: 2 }));
+    const yesterday = feed.days.find((d) => d.day === '2026-11-04')!;
+    expect([yesterday.done, yesterday.total]).toEqual([0, 1]);
+    expect(yesterday.rows.map((r) => r.kind)).toEqual(['entry', 'missed']);
+    expect(yesterday.rows[1]!.detail).toBe('below target · 12 / 20 pages');
   });
 
   it('should filter by source, habit and search text', () => {

@@ -60,13 +60,20 @@ public sealed class CoachHistoryBuilder(IAiCoachDbContext db, TimeProvider time)
         }
 
         var history = new List<ChatMessage> { new(ChatRole.System, system.ToString()) };
-        history.AddRange(
-            recent.Select(m => new ChatMessage(
-                ToChatRole(m.Role),
-                $"[{m.CreatedAtUtc:yyyy-MM-dd}] {m.Content}"
-            ))
-        );
+        history.AddRange(recent.Select(m => new ChatMessage(ToChatRole(m.Role), ToHistoryText(m.Role, m.Content, m.CreatedAtUtc))));
         return history;
+    }
+
+    // Only user messages carry their date: dated assistant messages teach the model to start
+    // its own replies with "[yyyy-MM-dd]".
+    private static string ToHistoryText(ConversationRole role, string content, DateTime createdAtUtc)
+    {
+        if (role == ConversationRole.User)
+        {
+            return $"[{createdAtUtc:yyyy-MM-dd}] {content}";
+        }
+
+        return content;
     }
 
     private static ChatRole ToChatRole(ConversationRole role)

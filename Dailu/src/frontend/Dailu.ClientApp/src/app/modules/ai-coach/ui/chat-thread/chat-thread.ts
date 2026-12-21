@@ -18,9 +18,12 @@ import { ToolStatus } from '@ai-coach/ui/tool-status/tool-status';
 const EDGE = 80;
 
 /**
- * The scrolling message list (Figma `123:7144` "thread"). Messages sit at the bottom like any
- * chat; new text keeps the view pinned there unless the user scrolled up to read. Scrolling to the
- * top asks for older messages and keeps the view where it was once they're prepended.
+ * The message list (Figma `123:7144` "thread"). Messages sit at the bottom like any chat; new
+ * text keeps the view pinned there unless the user scrolled up to read. Scrolling to the top asks
+ * for older messages and keeps the view where it was once they're prepended.
+ *
+ * Scrolls itself by default (the floating overlay). With `pageScroll` it grows with its messages
+ * and the window scrolls instead (the coach page): "bottom" is then the bottom of the page.
  */
 @Component({
   selector: 'app-chat-thread',
@@ -28,7 +31,11 @@ const EDGE = 80;
   templateUrl: './chat-thread.html',
   styleUrl: './chat-thread.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(scroll)': 'onScroll()' },
+  host: {
+    '[class.is-page-scroll]': '$pageScroll()',
+    '(scroll)': 'onScroll()',
+    '(window:scroll)': 'onWindowScroll()',
+  },
 })
 export class ChatThread {
   private readonly _host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -38,6 +45,7 @@ export class ChatThread {
   public readonly $loading = input(false, { alias: 'loading' });
   public readonly $loadingOlder = input(false, { alias: 'loadingOlder' });
   public readonly $hasMore = input(false, { alias: 'hasMore' });
+  public readonly $pageScroll = input(false, { alias: 'pageScroll' });
 
   public readonly loadOlder = output<void>();
   public readonly retry = output<string>();
@@ -63,12 +71,12 @@ export class ChatThread {
 
       afterNextRender(
         () => {
-          const el = this._host.nativeElement;
+          const scroller = this.scroller();
           if (prepended && this._restoreFromBottom !== null) {
-            el.scrollTop = el.scrollHeight - this._restoreFromBottom;
+            scroller.scrollTop = scroller.scrollHeight - this._restoreFromBottom;
             this._restoreFromBottom = null;
           } else if (this._pinnedToBottom) {
-            el.scrollTop = el.scrollHeight;
+            scroller.scrollTop = scroller.scrollHeight;
           }
         },
         { injector: this._injector },
@@ -77,13 +85,35 @@ export class ChatThread {
   }
 
   protected onScroll(): void {
-    const el = this._host.nativeElement;
-    this._pinnedToBottom = el.scrollHeight - el.scrollTop - el.clientHeight < EDGE;
+    if (!this.$pageScroll()) {
+      this.afterScroll(this._host.nativeElement.scrollTop);
+    }
+  }
 
-    if (el.scrollTop < EDGE && this.$hasMore() && !this.$loadingOlder()) {
+  protected onWindowScroll(): void {
+    if (this.$pageScroll()) {
+      // The top of the thread, in page pixels from the top of the viewport (negative = scrolled past).
+      this.afterScroll(-this._host.nativeElement.getBoundingClientRect().top);
+    }
+  }
+
+  /** `distanceFromTop`: how far the top of the messages is scrolled out of view. */
+  private afterScroll(distanceFromTop: number): void {
+    const scroller = this.scroller();
+    this._pinnedToBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < EDGE;
+
+    if (distanceFromTop < EDGE && this.$hasMore() && !this.$loadingOlder()) {
       // Overwritten on every request, so a failed one leaves nothing stale behind.
-      this._restoreFromBottom = el.scrollHeight - el.scrollTop;
+      this._restoreFromBottom = scroller.scrollHeight - scroller.scrollTop;
       this.loadOlder.emit();
     }
+  }
+
+  /** What scrolls: the thread itself, or the page. */
+  private scroller(): HTMLElement {
+    if (this.$pageScroll()) {
+      return document.scrollingElement as HTMLElement;
+    }
+    return this._host.nativeElement;
   }
 }

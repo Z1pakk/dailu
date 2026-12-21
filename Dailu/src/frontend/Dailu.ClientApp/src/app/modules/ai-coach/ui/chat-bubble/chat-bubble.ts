@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { Button } from 'primeng/button';
 import { Tooltip } from 'primeng/tooltip';
 import { canRetry, errorText } from '@ai-coach/lib/coach-labels';
+import { MarkdownPipe } from '@ai-coach/lib/markdown.pipe';
 import { ChatItem } from '@ai-coach/models/chat-item.model';
 
 /**
@@ -10,7 +11,7 @@ import { ChatItem } from '@ai-coach/models/chat-item.model';
  */
 @Component({
   selector: 'app-chat-bubble',
-  imports: [Button, Tooltip],
+  imports: [Button, Tooltip, MarkdownPipe],
   templateUrl: './chat-bubble.html',
   styleUrl: './chat-bubble.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

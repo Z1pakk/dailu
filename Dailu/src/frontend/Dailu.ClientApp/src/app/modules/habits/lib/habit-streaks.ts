@@ -4,6 +4,7 @@ import { HabitModel } from '@habits/models/habit.model';
 import { HabitEntryModel } from '@habit-entries/models/habit-entry.model';
 import { streaks } from '@dashboard/lib/dashboard-day';
 import { localDay } from '@shared/lib/date/local-day';
+import { completedEntries } from '@habits/lib/habit-day';
 
 /*
  * Two streaks: the partial one (a day counts when at least one habit was done) is the
@@ -58,5 +59,6 @@ export function streakSummary(
   entries: readonly HabitEntryModel[],
   today: string,
 ): StreakSummary {
-  return { partial: partialStreak(entries, today), full: streaks(habits, entries, today) };
+  // partialStreak only sees entries: give it the ones that complete their habit's day.
+  return { partial: partialStreak(completedEntries(habits, entries), today), full: streaks(habits, entries, today) };
 }

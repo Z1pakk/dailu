@@ -6,3 +6,11 @@
 @use "./template/template.scss";
 @use './scss/dailu-utilities.scss';
 @use './scss/dailu-primeng.scss';
+
+// Global, so component styles can use it inside ::ng-deep (Angular renames
+// component-scoped @keyframes, but not the names used under ::ng-deep).
+@keyframes dl-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
