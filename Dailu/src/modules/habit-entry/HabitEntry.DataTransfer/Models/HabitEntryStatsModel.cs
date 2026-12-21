@@ -9,5 +9,6 @@ public sealed record HabitEntryStatsModel(
     long TotalValue,
     IReadOnlyDictionary<DayOfWeek, int> EntriesByWeekday,
     DateTime? FirstEntryUtc,
-    DateTime? LastEntryUtc
+    DateTime? LastEntryUtc,
+    IReadOnlyList<long> DayTotals // sum of entry values per day with entries (UTC days)
 );

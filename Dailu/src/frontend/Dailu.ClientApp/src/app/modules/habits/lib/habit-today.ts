@@ -9,6 +9,7 @@ import { habitEntrySources } from '@habit-entries/enums/habit-entry-source.enum'
 import { hasFixedDays, hasTime, isScheduledOn, timesPerPeriod } from '@habits/lib/habit-schedule';
 import { sourceLabel } from '@habits/lib/habit-progress';
 import { localDay } from '@shared/lib/date/local-day';
+import { completedEntries, dayProgressLabel, dayStatus, dayTotal } from '@habits/lib/habit-day';
 
 /*
  * "Any time today": habits without a time of day that are due today; timed habits are on the
@@ -25,6 +26,8 @@ export interface LaneItem {
   doneAt: string | null;
   /** Who ticked it: "by you", or the integration ("Strava"). */
   doneBy: string | null;
+  /** "6,200 / 10,000 steps" while a measurable habit is on its way; null otherwise. */
+  progressLabel: string | null;
 }
 
 /** A marker on the lane's track; hovering it lists its habits. */
@@ -55,8 +58,9 @@ export function dayPosition(date: Date): number {
   return Math.min(1, Math.max(0, (hours - DAY_START_H) / DAY_LENGTH_H));
 }
 
+/** The habit's entries on days it was completed (a measurable habit reached its target). */
 function ownEntries(habit: HabitModel, entries: readonly HabitEntryModel[]): HabitEntryModel[] {
-  return entries.filter((e) => !e.isArchived && e.habitId === habit.id);
+  return completedEntries([habit], entries).filter((e) => e.habitId === habit.id);
 }
 
 /** Entries of the habit in the period (week from Monday, or month) that contains `today`. */
@@ -94,7 +98,14 @@ export function isDueToday(habit: HabitModel, entries: readonly HabitEntryModel[
 
 export function periodProgress(habit: HabitModel, entries: readonly HabitEntryModel[], today: string): number {
   if (hasFixedDays(habit.frequency)) {
-    return entriesOn(habit, entries, today).length > 0 ? 1 : 0;
+    const status = dayStatus(habit, entries, today);
+    if (status === 'done') {
+      return 1;
+    }
+    if (status === 'progress') {
+      return Math.min(1, dayTotal(habit, entries, today) / habit.target.value);
+    }
+    return 0;
   }
   const needed = timesPerPeriod(habit.frequency);
   return Math.min(needed, daysWithEntries(periodEntries(habit, entries, today)).size) / needed;
@@ -135,20 +146,26 @@ export function anyTimeLane(habits: readonly HabitModel[], entries: readonly Hab
         position: dayPosition(at),
         doneAt: format(at, 'HH:mm'),
         doneBy: first.source === habitEntrySources.automation ? sourceLabel(habit) : 'by you',
+        progressLabel: null,
         at: at.getTime(),
       });
     } else {
-      open.push({ id: habit.id, name: habit.name, isDone: false, position: nowPosition, doneAt: null, doneBy: null });
+      let progressLabel: string | null = null;
+      if (dayStatus(habit, entries, today) === 'progress') {
+        progressLabel = dayProgressLabel(habit, entries, today);
+      }
+      open.push({ id: habit.id, name: habit.name, isDone: false, position: nowPosition, doneAt: null, doneBy: null, progressLabel });
     }
   }
   done.sort((a, b) => a.at - b.at);
-  const doneItems: LaneItem[] = done.map(({ id, name, isDone, position, doneAt, doneBy }) => ({
+  const doneItems: LaneItem[] = done.map(({ id, name, isDone, position, doneAt, doneBy, progressLabel }) => ({
     id,
     name,
     isDone,
     position,
     doneAt,
     doneBy,
+    progressLabel,
   }));
   const markers = doneMarkers(doneItems);
   if (open.length > 0) {

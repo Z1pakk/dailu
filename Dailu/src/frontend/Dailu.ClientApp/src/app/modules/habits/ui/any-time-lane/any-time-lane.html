@@ -47,6 +47,9 @@
           <i class="pi pi-check" aria-hidden="true"></i>
         }
         {{ item.name }}
+        @if (item.progressLabel) {
+          <span class="pill-progress">{{ item.progressLabel }}</span>
+        }
       </li>
     }
   </ul>

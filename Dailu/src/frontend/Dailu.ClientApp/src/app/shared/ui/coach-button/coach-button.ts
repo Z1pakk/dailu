@@ -1,19 +1,23 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ButtonDirective } from 'primeng/button';
 import { Tooltip } from 'primeng/tooltip';
+import { CoachOverlayService } from '@ai-coach/state/coach-overlay.service';
 
-/** Floating AI coach button (Figma `120:5645`): opens a new coach chat. */
+/** Floating AI coach button (Figma `120:5645`): opens and closes the floating coach chat. */
 @Component({
   selector: 'app-coach-button',
-  imports: [RouterLink, ButtonDirective, Tooltip],
+  imports: [ButtonDirective, Tooltip],
   template: `
-    <a pButton routerLink="/app/coach" icon="pi pi-sparkles" [rounded]="true" aria-label="Ask the AI coach"
-       pTooltip="Ask the coach" tooltipPosition="left" [dt]="tokens"></a>
+    <button pButton type="button" [icon]="overlay.$open() ? 'pi pi-times' : 'pi pi-sparkles'" [rounded]="true"
+            [attr.aria-label]="overlay.$open() ? 'Close the coach' : 'Ask the AI coach'"
+            [attr.aria-expanded]="overlay.$open()"
+            pTooltip="Ask the coach" tooltipPosition="left" [tooltipDisabled]="overlay.$open()"
+            [dt]="tokens" (click)="overlay.toggle()"></button>
   `,
   styleUrl: './coach-button.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoachButton {
+  protected readonly overlay = inject(CoachOverlayService);
   protected readonly tokens = { root: { iconOnlyWidth: '56px' } };
 }

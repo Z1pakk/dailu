@@ -98,7 +98,8 @@ public sealed class HabitEntryDataTransferService(
                 EntriesByWeekday: h.GroupBy(d => d.Day.DayOfWeek)
                     .ToDictionary(g => g.Key, g => g.Sum(d => d.Count)),
                 FirstEntryUtc: h.Min(d => d.First),
-                LastEntryUtc: h.Max(d => d.Last)
+                LastEntryUtc: h.Max(d => d.Last),
+                DayTotals: h.Select(d => d.Total).ToList()
             ))
             .ToList();
     }

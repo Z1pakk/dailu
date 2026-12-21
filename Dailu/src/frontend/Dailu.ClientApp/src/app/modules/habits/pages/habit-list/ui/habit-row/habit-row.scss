@@ -153,6 +153,11 @@
     background: var(--dl-accent-now);
   }
 
+  // Entries that day, but below the target: half filled.
+  &.is-progress {
+    background: linear-gradient(to top, var(--p-primary-color) 50%, var(--dl-bg-muted) 50%);
+  }
+
   &.is-future {
     border: 1px solid var(--p-content-border-color);
     background: transparent;

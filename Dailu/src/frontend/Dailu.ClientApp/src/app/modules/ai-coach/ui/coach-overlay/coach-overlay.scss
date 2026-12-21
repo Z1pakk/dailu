@@ -1,0 +1,81 @@
+// Floating coach chat: a 400×600 panel above the floating coach button (desktop), full screen below lg.
+@use 'dailu' as dl;
+
+:host {
+  position: fixed;
+  right: dl.space(32);
+  bottom: calc(#{dl.space(32)} + 56px + #{dl.space(16)}); // above the 56px coach button
+  z-index: 850; // over the coach button (800), under PrimeNG overlays (1000+)
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100vw - #{dl.space(64)}));
+  height: min(600px, calc(100dvh - 160px));
+  border: 1px solid var(--dl-border-subtle);
+  border-radius: dl.radius(xl);
+  overflow: clip;
+  background: var(--p-content-background);
+  box-shadow: var(--dl-shadow-lg);
+  outline: none;
+
+  @include dl.motion {
+    animation: overlay-in 160ms ease-out;
+  }
+
+  // Phones and tablets: take the whole screen, over the tab bar.
+  @include dl.down(lg) {
+    inset: 0;
+    z-index: 1000;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: dl.space(4);
+  padding: dl.space(8) dl.space(8) dl.space(8) dl.space(16);
+  border-bottom: 1px solid var(--dl-border-subtle);
+}
+
+.head-disc {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: dl.space(4);
+  border-radius: 50%;
+  background: var(--p-highlight-background);
+  font-size: 14px;
+  color: var(--p-primary-color);
+}
+
+.head-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Tighter than on the page: the panel is only 400 wide.
+.thread {
+  flex: 1;
+  padding: dl.space(16);
+}
+
+app-chat-input {
+  padding: dl.space(12) dl.space(16);
+}

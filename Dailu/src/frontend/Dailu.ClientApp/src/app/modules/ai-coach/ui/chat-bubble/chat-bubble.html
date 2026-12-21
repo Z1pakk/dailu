@@ -12,8 +12,11 @@
     </span>
   </div>
 
-  @if (item.text || item.state === 'streaming') {
-    <p class="dl-body text">{{ item.text }}@if (item.state === 'streaming') {<span class="caret" aria-hidden="true"></span>}</p>
+  @if (item.text) {
+    <!-- Markdown from the coach; [innerHTML] runs Angular's sanitizer. The caret is drawn in CSS. -->
+    <div class="dl-body text md" [class.is-streaming]="item.state === 'streaming'" [innerHTML]="item.text | markdown"></div>
+  } @else if (item.state === 'streaming') {
+    <p class="dl-body text"><span class="caret" aria-hidden="true"></span></p>
   }
 
   @if (item.state === 'cancelled') {

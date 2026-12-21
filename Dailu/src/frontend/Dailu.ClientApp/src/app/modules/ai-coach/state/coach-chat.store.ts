@@ -1,5 +1,4 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
 import { AiCoachApi } from '@ai-coach/api/ai-coach.api';
 import { messageErrorCodes } from '@ai-coach/enums/message-error-code.enum';
@@ -15,16 +14,15 @@ let localIds = 0;
 const localId = (): string => `local-${++localIds}`;
 
 /**
- * State of the coach chat page. A root service, not the component: the first send creates the
- * conversation and moves the URL from `/coach` to `/coach/:id`, and the reply that just started
- * streaming must survive that.
+ * State of the coach chat, shared by the coach page and the floating overlay. A root service, so
+ * a chat (and a reply that is streaming) survives moving between them and between pages. It knows
+ * nothing about URLs: the coach page syncs `/coach/:id` with `$activeId`.
  */
 @Injectable({
   providedIn: 'root',
 })
 export class CoachChatStore {
   private readonly _api = inject(AiCoachApi);
-  private readonly _router = inject(Router);
 
   private readonly _conversations = signal<ConversationModel[]>([]);
   private readonly _activeId = signal<string | null>(null);
@@ -78,8 +76,13 @@ export class CoachChatStore {
           this._items.set(page.messages.map(toChatItem));
           this._hasMore.set(page.hasMore);
         },
-        // Not found / not yours (the interceptor shows why): back to a new chat.
-        error: () => void this._router.navigate(['/app/coach'], { replaceUrl: true }),
+        // Not found / not yours (the interceptor shows why): back to a new chat. The coach page
+        // follows $activeId into the URL.
+        error: () => {
+          if (this._activeId() === conversationId) {
+            this._activeId.set(null);
+          }
+        },
       });
   }
 
@@ -132,9 +135,7 @@ export class CoachChatStore {
           { id, title: text.slice(0, TITLE_MAX_LENGTH), lastMessageAtUtc: new Date().toISOString() },
           ...list,
         ]);
-        // replaceUrl: "Back" shouldn't return to an empty screen.
-        void this._router.navigate(['/app/coach', id], { replaceUrl: true });
-        this.stream(id, text);
+        this.stream(id, text); // the coach page, if open, moves its URL to /coach/:id
       },
       error: () => this._busy.set(false), // the interceptor shows the error
     });
@@ -165,14 +166,6 @@ export class CoachChatStore {
       items.map((i) => (i.state === 'streaming' ? { ...i, state: 'cancelled', tool: null } : i)),
     );
     this._busy.set(false);
-  }
-
-  /** Leaving the page: stop the reply and forget the open chat, so coming back reloads it. */
-  public leave(): void {
-    this.stop();
-    this._activeId.set(null);
-    this._items.set([]);
-    this._hasMore.set(false);
   }
 
   private stream(conversationId: string, text: string): void {

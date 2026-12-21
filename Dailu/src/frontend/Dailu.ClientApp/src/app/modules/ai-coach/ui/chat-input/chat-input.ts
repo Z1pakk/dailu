@@ -6,8 +6,11 @@ import { Tooltip } from 'primeng/tooltip';
 /** Same limit as ConversationAggregate.MessageMaxLength. */
 export const MESSAGE_MAX_LENGTH = 2000;
 
-/** Starter questions (Figma "Prompt chip"). A click sends the label as is. */
-const PROMPTS = ['How was last week?', 'Best time to read?', 'Plan a lighter Friday'] as const;
+/**
+ * Starter questions (Figma "Prompt chip"). A click sends the label as is. Each one is answerable
+ * with the coach's tools: habit stats (week, slipping habit) and the note search (obstacles).
+ */
+const PROMPTS = ['How was last week?', 'Which habit slips most?', 'What holds me back?'] as const;
 
 /** Composer (Figma `123:7179`): prompt chips, input, mic (phase 3), send / stop. */
 @Component({

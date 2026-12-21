@@ -63,6 +63,9 @@ export class HabitRow {
   ];
 
   protected dotLabel(dot: WeekDot): string {
+    if (dot.state === 'progress') {
+      return `${dot.day}: in progress`;
+    }
     return `${dot.day}: ${dot.state}`;
   }
 }

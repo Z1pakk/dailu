@@ -12,6 +12,7 @@ import { localDay } from '@shared/lib/date/local-day';
 import { formatTimeOfDay } from '@shared/lib/date/time-of-day';
 import { milestoneProgress } from '@habits/lib/habit-progress';
 import { clockSpan, hasFixedDays, isScheduledOn } from '@habits/lib/habit-schedule';
+import { completedEntries, dayProgressLabel, dayStatus } from '@habits/lib/habit-day';
 
 /*
  * Dashboard day maths. Only fixed-day habits are "tracked" (daily, or weekly / monthly with
@@ -30,6 +31,8 @@ export interface TodayHabit {
   source: HabitSource;
   /** "Strava", "by you" once checked manually, or "" while still open. */
   sourceLabel: string;
+  /** "6,200 / 10,000 steps" while a measurable habit is on its way; null otherwise. */
+  progressLabel: string | null;
   timing: TimingModel;
 }
 
@@ -96,7 +99,7 @@ function automation(habit: HabitModel): { name: string; source: HabitSource } | 
   return SOURCES[habit.automationSource] ?? null;
 }
 
-/** Habit ids with at least one non-archived entry, per local day. */
+/** Habit ids with at least one non-archived entry, per local day. Pass completedEntries(...). */
 function doneByDay(
   entries: readonly HabitEntryModel[],
   keep: (entry: HabitEntryModel) => boolean = () => true,
@@ -135,7 +138,7 @@ export function todayHabits(
   entries: readonly HabitEntryModel[],
   today: string,
 ): TodayHabit[] {
-  const doneToday = doneByDay(entries).get(today);
+  const doneToday = doneByDay(completedEntries(habits, entries)).get(today);
   return trackedHabits(habits)
     .filter((habit) => isScheduledOn(habit, today))
     .map((habit) => {
@@ -147,6 +150,10 @@ export function todayHabits(
     } else if (isDone) {
       sourceLabel = 'by you';
     }
+    let progressLabel: string | null = null;
+    if (!isDone && dayStatus(habit, entries, today) === 'progress') {
+      progressLabel = dayProgressLabel(habit, entries, today);
+    }
     return {
       id: habit.id,
       name: habit.name,
@@ -154,6 +161,7 @@ export function todayHabits(
       isAutomated: auto !== null,
       source: auto?.source ?? 'manual',
       sourceLabel,
+      progressLabel,
       timing: habit.timing,
     };
   });
@@ -194,7 +202,7 @@ export function dayCounts(
 ): Map<string, number> {
   const tracked = new Set(trackedHabits(habits).map((h) => h.id));
   const counts = new Map<string, number>();
-  for (const [day, ids] of doneByDay(entries)) {
+  for (const [day, ids] of doneByDay(completedEntries(habits, entries))) {
     counts.set(day, [...ids].filter((id) => tracked.has(id)).length);
   }
   return counts;
@@ -206,7 +214,7 @@ export function isFullyDone(
   habits: readonly HabitModel[],
   entries: readonly HabitEntryModel[],
 ): boolean {
-  const { done, total } = dayProgress(day, trackedHabits(habits), doneByDay(entries));
+  const { done, total } = dayProgress(day, trackedHabits(habits), doneByDay(completedEntries(habits, entries)));
   return total > 0 && done === total;
 }
 
@@ -219,7 +227,7 @@ export function streaks(
   if (tracked.length === 0) {
     return { current: 0, best: 0 };
   }
-  const done = doneByDay(entries);
+  const done = doneByDay(completedEntries(habits, entries));
   // A day with nothing scheduled (Tuesday for Mon/Wed/Fri habits) neither counts nor breaks a run.
   const stateOf = (day: string): 'done' | 'missed' | 'free' => {
     const p = dayProgress(day, tracked, done);
@@ -267,8 +275,9 @@ export function currentWeek(
   today: string,
 ): WeekDay[] {
   const tracked = trackedHabits(habits);
-  const done = doneByDay(entries);
-  const autoDone = doneByDay(entries, (e) => e.source === habitEntrySources.automation);
+  const completed = completedEntries(habits, entries);
+  const done = doneByDay(completed);
+  const autoDone = doneByDay(completed, (e) => e.source === habitEntrySources.automation);
   const monday = startOfWeek(parseISO(today), { weekStartsOn: 1 });
   return WEEK_LABELS.map((label, i) => {
     const day = localDay(addDays(monday, i));

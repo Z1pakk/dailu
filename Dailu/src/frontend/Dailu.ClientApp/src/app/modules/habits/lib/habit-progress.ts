@@ -10,6 +10,7 @@ import { frequencyTypes } from '@habits/enums/frequency-type.enum';
 import { automationSources } from '@habits/enums/automation-source.enum';
 import { localDay } from '@shared/lib/date/local-day';
 import { hasFixedDays, matchesDay, timesPerPeriod } from '@habits/lib/habit-schedule';
+import { completedEntries, dayStatus } from '@habits/lib/habit-day';
 
 /*
  * Per-habit progress for the habits list. Days are local calendar days
@@ -24,7 +25,8 @@ export interface HabitCounts {
   manual: number;
 }
 
-export type DotState = 'done' | 'missed' | 'open' | 'future';
+/** progress: a measurable habit with entries that day, still below its target. */
+export type DotState = 'done' | 'progress' | 'missed' | 'open' | 'future';
 
 export interface WeekDot {
   label: string;
@@ -82,10 +84,10 @@ export function filterHabits(habits: readonly HabitModel[], filter: HabitFilter)
   });
 }
 
-/** Non-archived entries of one habit, counted per local day. */
+/** Entries that complete one habit's day (see completedEntries), counted per local day. */
 function entriesPerDay(habit: HabitModel, entries: readonly HabitEntryModel[]): Map<string, number> {
   const perDay = new Map<string, number>();
-  for (const entry of entries) {
+  for (const entry of completedEntries([habit], entries)) {
     if (entry.isArchived || entry.habitId !== habit.id) {
       continue;
     }
@@ -110,7 +112,11 @@ export function weekDots(habit: HabitModel, entries: readonly HabitEntryModel[],
   const monday = startOfWeek(parseISO(today), { weekStartsOn: 1 });
   return WEEK_LABELS.map((label, i) => {
     const day = localDay(addDays(monday, i));
-    return { label, day, state: dotState(habit, day, today, created, perDay) };
+    let state = dotState(habit, day, today, created, perDay);
+    if ((state === 'open' || state === 'missed') && dayStatus(habit, entries, day) === 'progress') {
+      state = 'progress';
+    }
+    return { label, day, state };
   });
 }
 
