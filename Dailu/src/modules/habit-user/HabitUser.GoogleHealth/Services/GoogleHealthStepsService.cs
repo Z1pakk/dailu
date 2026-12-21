@@ -5,6 +5,7 @@ using HabitUser.GoogleHealth.Models;
 using Mediator;
 using Microsoft.Extensions.Logging;
 using SharedKernel.Event;
+using SharedKernel.Helpers;
 using SharedKernel.ResultPattern;
 
 namespace HabitUser.GoogleHealth.Services;
@@ -56,10 +57,9 @@ public sealed class GoogleHealthStepsService(
         var steps = stepsResult
             .Value.Steps.Select(s => new IntegrationActivityItem(
                 ExternalId: BuildStepsExternalId(identityUserId, s.Date),
-                // Google's daily rollup only reports a date, not a time, so stamp the entry with
-                // the actual poll time instead of a synthetic midnight - that way it reflects when
-                // the step count was last fetched.
-                OccurredAtUtc: timeProvider.GetUtcNow().UtcDateTime,
+                // Google's daily rollup only reports a civil date, not a time. Stamping the poll
+                // time moved yesterday's total to today when a poll ran after midnight.
+                OccurredAtUtc: DateHelper.ToNoonUtc(s.Date),
                 Notes: null,
                 Value: (int)Math.Min(s.StepCount, int.MaxValue),
                 Source: new IntegrationActivitySourceDetails("Steps")
