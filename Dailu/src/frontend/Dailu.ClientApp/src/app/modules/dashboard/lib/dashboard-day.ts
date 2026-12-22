@@ -12,7 +12,7 @@ import { localDay } from '@shared/lib/date/local-day';
 import { formatTimeOfDay } from '@shared/lib/date/time-of-day';
 import { milestoneProgress } from '@habits/lib/habit-progress';
 import { clockSpan, hasFixedDays, isScheduledOn } from '@habits/lib/habit-schedule';
-import { completedEntries, dayProgressLabel, dayStatus } from '@habits/lib/habit-day';
+import { completedEntries, dayProgressLabel, dayStatus, dayTotal, hasTarget } from '@habits/lib/habit-day';
 
 /*
  * Dashboard day maths. Only fixed-day habits are "tracked" (daily, or weekly / monthly with
@@ -33,7 +33,18 @@ export interface TodayHabit {
   sourceLabel: string;
   /** "6,200 / 10,000 steps" while a measurable habit is on its way; null otherwise. */
   progressLabel: string | null;
+  /** Today's amount for a measurable habit with a target; null for binary ones. */
+  measure: TodayMeasure | null;
   timing: TimingModel;
+}
+
+export interface TodayMeasure {
+  target: number;
+  unit: string;
+  /** Sum of today's entries. */
+  total: number;
+  /** Left to reach the target today; 0 once reached. */
+  remaining: number;
 }
 
 export interface StreakSummary {
@@ -162,9 +173,27 @@ export function todayHabits(
       source: auto?.source ?? 'manual',
       sourceLabel,
       progressLabel,
+      measure: todayMeasure(habit, entries, today),
       timing: habit.timing,
     };
   });
+}
+
+function todayMeasure(
+  habit: HabitModel,
+  entries: readonly HabitEntryModel[],
+  today: string,
+): TodayMeasure | null {
+  if (!hasTarget(habit)) {
+    return null;
+  }
+  const total = dayTotal(habit, entries, today);
+  return {
+    target: habit.target.value,
+    unit: habit.target.unit.trim(),
+    total,
+    remaining: Math.max(0, habit.target.value - total),
+  };
 }
 
 /**

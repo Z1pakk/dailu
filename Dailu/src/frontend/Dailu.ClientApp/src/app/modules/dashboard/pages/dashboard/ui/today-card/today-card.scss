@@ -111,6 +111,54 @@
   }
 }
 
+// Amount popover for a measurable habit. It's appended to body, but its content is still this
+// component's template, so these styles apply.
+.amount {
+  display: flex;
+  flex-direction: column;
+  gap: dl.space(12);
+  width: 260px;
+}
+
+.amount-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.amount-title {
+  color: var(--p-text-color);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.amount-today {
+  color: var(--p-text-muted-color);
+}
+
+.amount-field {
+  display: flex;
+  align-items: center;
+  gap: dl.space(8);
+
+  p-inputnumber {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.amount-unit {
+  flex-shrink: 0;
+  color: var(--p-text-muted-color);
+  font-size: 14px;
+}
+
+.amount-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: dl.space(8);
+}
+
 // A measurable habit on its way to its target: "6,200 / 10,000 steps".
 .today-progress {
   flex-shrink: 0;

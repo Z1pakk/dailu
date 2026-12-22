@@ -127,6 +127,48 @@ describe('dashboard-day', () => {
       expect(result.map((h) => h.isAutomated)).toEqual([true, true, true, false, false]);
       expect(result.map((h) => h.source)).toEqual(['github', 'strava', 'google-health', 'manual', 'manual']);
     });
+
+    describe('measure', () => {
+      const steps = habit({
+        id: 'steps',
+        type: habitTypes.measurable,
+        target: { value: 10000, unit: ' steps ' },
+        automationSource: automationSources.googleHealth,
+      });
+
+      it('should be null for a binary habit', () => {
+        expect(todayHabits([habit({ id: 'a' })], [], today)[0]!.measure).toBeNull();
+      });
+
+      it('should sum today\'s entries, manual and automatic, and say what is left', () => {
+        const entries = [
+          entry('steps', today, { value: 6200, source: habitEntrySources.automation }),
+          entry('steps', today, { value: 800 }),
+          entry('steps', '2026-11-04', { value: 9000 }),
+        ];
+        expect(todayHabits([steps], entries, today)[0]!.measure).toEqual({
+          target: 10000,
+          unit: 'steps',
+          total: 7000,
+          remaining: 3000,
+        });
+      });
+
+      it('should show the full target as left before anything came in', () => {
+        expect(todayHabits([steps], [], today)[0]!.measure!.remaining).toBe(10000);
+      });
+
+      it('should never go below zero left once past the target', () => {
+        const result = todayHabits([steps], [entry('steps', today, { value: 12500 })], today)[0]!;
+        expect(result.isDone).toBeTrue();
+        expect(result.measure!.remaining).toBe(0);
+      });
+
+      it('should ignore archived entries', () => {
+        const result = todayHabits([steps], [entry('steps', today, { value: 5000, isArchived: true })], today)[0]!;
+        expect(result.measure!.total).toBe(0);
+      });
+    });
   });
 
   describe('streaks', () => {
@@ -241,6 +283,7 @@ describe('dashboard-day', () => {
       source,
       sourceLabel: isDone ? 'by you' : '',
       progressLabel: null,
+      measure: null,
       timing,
     });
     const atSeven = { at: '07:00:00', durationMinutes: 45 };
