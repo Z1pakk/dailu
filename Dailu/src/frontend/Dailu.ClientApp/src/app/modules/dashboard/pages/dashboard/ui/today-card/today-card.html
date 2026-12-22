@@ -27,9 +27,10 @@
                     role="checkbox"
                     [attr.aria-checked]="habit.isDone"
                     [attr.aria-label]="habit.name"
+                    [attr.aria-haspopup]="habit.measure ? 'dialog' : null"
                     [disabled]="!canCheck(habit)"
                     [class.is-pending]="$pendingIds().has(habit.id)"
-                    (click)="onCheck(habit)">
+                    (click)="onCheck(habit, $event)">
               @if (habit.isDone) {
                 <i class="pi pi-check" aria-hidden="true"></i>
               }
@@ -49,3 +50,31 @@
     }
   </div>
 </div>
+
+<!-- Amount for a measurable habit: prefilled with what's left today. -->
+<p-popover #amountPopover appendTo="body">
+  @if ($editing(); as habit) {
+    @if (habit.measure; as measure) {
+      <form class="amount" role="dialog" [attr.aria-label]="'Log ' + habit.name" (ngSubmit)="submitAmount()">
+        <div class="amount-head">
+          <label for="today-amount" class="amount-title">{{ habit.name }}</label>
+          <span class="dl-mono-sm amount-today">
+            {{ measure.total.toLocaleString() }} / {{ measure.target.toLocaleString() }} {{ measure.unit }} today
+          </span>
+        </div>
+        <div class="amount-field">
+          <p-inputnumber inputId="today-amount" name="amount" [ngModel]="$amount()" (ngModelChange)="$amount.set($event)"
+                         [min]="1" [max]="9999999" [maxFractionDigits]="0" [autofocus]="true" [fluid]="true"
+                         placeholder="Amount" />
+          @if (measure.unit) {
+            <span class="amount-unit">{{ measure.unit }}</span>
+          }
+        </div>
+        <div class="amount-actions">
+          <p-button type="button" label="Cancel" severity="secondary" [text]="true" (onClick)="cancelAmount()" />
+          <p-button type="submit" label="OK" [disabled]="!$canSubmit()" />
+        </div>
+      </form>
+    }
+  }
+</p-popover>

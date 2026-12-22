@@ -32,7 +32,7 @@ import {
   todayHabits,
 } from '@dashboard/lib/dashboard-day';
 import { integrationView } from '@integrations/lib/integration-status';
-import { TodayCard } from './ui/today-card/today-card';
+import { TodayCard, TodayCheck } from './ui/today-card/today-card';
 import { StreakCard } from './ui/streak-card/streak-card';
 import { ConsistencyCard } from './ui/consistency-card/consistency-card';
 import { IntegrationsCard } from './ui/integrations-card/integrations-card';
@@ -147,7 +147,7 @@ export class Dashboard {
     inject(DestroyRef).onDestroy(() => media.removeEventListener('change', onChange));
   }
 
-  protected checkOff(habitId: string): void {
+  protected checkOff({ habitId, value }: TodayCheck): void {
     if (this.$pendingIds().has(habitId)) {
       return;
     }
@@ -156,7 +156,7 @@ export class Dashboard {
       .dispatch(
         new HabitEntryCreateHabitEntry({
           habitId,
-          value: 1,
+          value,
           notes: null,
           completedAt: new Date().toISOString(),
         }),
