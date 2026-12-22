@@ -4,6 +4,7 @@ using AiCoach.Application.Persistence;
 using AiCoach.Infrastructure.Ai;
 using AiCoach.Infrastructure.Database;
 using AiCoach.Infrastructure.Pipeline;
+using AiCoach.Infrastructure.Workers;
 using AiCoach.Integrations;
 using FluentValidation;
 using Mediator;
@@ -47,6 +48,8 @@ public static class Setup
         services.AddAiCoachIntegrations();
 
         services.AddIntegrationEventSubscription<IAiCoachApplicationRoot>("ai-coach");
+
+        services.AddHostedService<WeeklyInsightWorker>();
 
         return services;
     }

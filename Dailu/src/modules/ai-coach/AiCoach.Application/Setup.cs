@@ -1,5 +1,6 @@
 using AiCoach.Application.Coach;
 using AiCoach.Application.Coach.Tools;
+using AiCoach.Application.Insights;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AiCoach.Application;
@@ -17,6 +18,7 @@ public static class Setup
         services.AddScoped<ICoachTool, SearchNotesTool>();
         services.AddScoped<CoachTools>();
         services.AddScoped<CoachHistoryBuilder>();
+        services.AddScoped<InsightGenerator>();
 
         return services;
     }

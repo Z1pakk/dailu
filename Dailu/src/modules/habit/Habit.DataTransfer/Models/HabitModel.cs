@@ -1,4 +1,4 @@
-using Habit.Domain.Enums;
+using Habit.DataTransfer.Enums;
 using StrictId;
 
 namespace Habit.DataTransfer.Models;

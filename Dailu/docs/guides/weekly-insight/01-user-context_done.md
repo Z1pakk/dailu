@@ -1,4 +1,4 @@
-# Phase 1: the user travels with the message
+# ✓ Phase 1: the user travels with the message
 
 Goal: an integration event published during an HTTP request carries the user id in a RabbitMQ
 header, and the consumer restores it. Then `ICurrentUserService.UserId` works inside an event
@@ -13,9 +13,8 @@ HTTP request
     RabbitMqPublisher (singleton)       ── header x-user-id
                     ▼
 RabbitMqQueueConsumer.OnReceivedAsync
-  CreateAsyncScope()
-  MessageUserContext.UserId = header    ── new, scoped
-  CurrentUserService.UserId             ── claim first, then MessageUserContext
+  CreateUserScope(header)               ── new scope + MessageUserContext.UserId
+  CurrentUserService.UserId             ── MessageUserContext first, then claim
 ```
 
 ---
@@ -35,13 +34,14 @@ Guid? TryGetUserId();   // null when there is no user (background work)
 In `CurrentUserService`:
 
 - `TryGetUserId()` returns the claim as a `Guid`, or `null` when it's missing;
-- `UserId` calls `TryGetUserId()` and **throws** `UnauthorizedAccessException` on `null`.
+- `UserId` calls `TryGetUserId()` and **throws** `InvalidOperationException` on `null` (analyzer
+  CA1065 forbids `UnauthorizedAccessException` in a property).
 
 Callers that run outside a request too must switch to `TryGetUserId()`:
 
 - `SharedInfrastructure/Persistence/Interceptors/AuditInterceptor.cs:38`. Integration workers
-  (Strava, GitHub, Google Health, sync log cleanup) save through it. Use `Guid.Empty` for
-  "system" when there's no user (check that `CreatedByUserId` is a non-null `Guid`).
+  (Strava, GitHub, Google Health, sync log cleanup) save through it, and so does registration.
+  `CreatedByUserId` is a `Guid?`: `null` means "system".
 - `Dailu.Infrastructure/CQRS/Pipelines/TracingBehavior.cs:31`. Only set the tag when there is a
   user.
 
@@ -49,14 +49,14 @@ Search for other `.UserId` reads of `ICurrentUserService` and check whether each
 outside a request.
 
 **Note:** today those workers write a random GUID into `created_by_user_id`. After this step it
-becomes `Guid.Empty`. That's more honest.
+becomes `null`. That's more honest.
 
 ## Step 1.2: `MessageUserContext`
 
 `src/Dailu.Infrastructure/User/MessageUserContext.cs`. A small scoped holder:
 
 ```csharp
-public sealed class MessageUserContext
+public sealed class MessageUserContext : IBackgroundUserContext // SharedKernel/User
 {
     public Guid? UserId { get; set; }
 }
@@ -65,8 +65,19 @@ public sealed class MessageUserContext
 Register it as **scoped** in `Dailu.Infrastructure/User/Setup.cs`, next to
 `CurrentUserService` (also scoped, so both see the same instance in one scope).
 
-`CurrentUserService` gets it injected. `TryGetUserId()` returns the claim first; when there's
-no claim, it returns `messageUserContext.UserId`.
+Also register `IBackgroundUserContext` as the same scoped instance, so modules can use it without
+a reference to `Dailu.Infrastructure`.
+
+`CurrentUserService` gets it injected. `TryGetUserId()` returns `messageUserContext.UserId` when
+it's set, else the claim. A user set by hand must win: otherwise a user scope opened during a
+request would silently run as the request's user.
+
+`SharedInfrastructure/User/UserScopeExtensions.cs` makes the scope and sets the user in one step:
+
+```csharp
+await using var scope = scopeFactory.CreateUserScope(userId);
+var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+```
 
 ## Step 1.3: the bus reads the user
 
@@ -101,13 +112,11 @@ Put the constant where the consumer can see it too (both are in `Dailu.Infrastru
 
 ## Step 1.5: the consumer restores it
 
-`src/Dailu.Infrastructure/Messaging/RabbitMqQueueConsumer.cs`, `OnReceivedAsync`, right after
-`CreateAsyncScope()` and before `ModuleHandlers.InvokeAsync`:
+`src/Dailu.Infrastructure/Messaging/RabbitMqQueueConsumer.cs`, `OnReceivedAsync`, instead of
+`CreateAsyncScope()`:
 
 ```csharp
-var userId = ReadUserId(delivery.BasicProperties);
-if (userId is not null)
-    scope.ServiceProvider.GetRequiredService<MessageUserContext>().UserId = userId;
+await using var scope = scopeFactory.CreateUserScope(ReadUserId(delivery.BasicProperties));
 ```
 
 `ReadUserId`: RabbitMQ returns string headers as **`byte[]`**, not `string`. So:
@@ -143,4 +152,4 @@ scope, so the claim is already there. Nothing to do.
 3. In the RabbitMQ management UI, get a message from the ai-coach queue (or look at a parked
    one). It has an `x-user-id` header.
 4. Let a Strava/GitHub worker run. It still saves. `created_by_user_id` is
-   `00000000-0000-0000-0000-000000000000`, and there's no exception.
+   `null`, and there's no exception.

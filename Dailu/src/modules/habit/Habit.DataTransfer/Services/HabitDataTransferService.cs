@@ -1,4 +1,5 @@
 using Habit.Application.Persistence;
+using Habit.DataTransfer.Enums;
 using Habit.DataTransfer.Models;
 using Habit.Domain.Entities;
 using Habit.Domain.Extensions;
@@ -40,7 +41,7 @@ public class HabitDataTransferService(
             {
                 Id = new Id<HabitModel>(h.Id.Value),
                 Name = h.Name,
-                Type = h.Type,
+                Type = (HabitType)h.Type,
             })
             .ToDictionaryAsync(h => h.Id, cancellationToken);
 
@@ -80,7 +81,7 @@ public class HabitDataTransferService(
             {
                 Id = new Id<HabitModel>(r.Id.Value),
                 Name = r.Name,
-                Type = r.Type,
+                Type = (HabitType)r.Type,
                 Status = r.Status.ToString(),
                 IsArchived = r.IsArchived,
                 CreatedAtUtc = r.CreatedAtUtc,

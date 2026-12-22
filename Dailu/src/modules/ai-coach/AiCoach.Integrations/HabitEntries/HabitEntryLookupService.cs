@@ -48,4 +48,10 @@ public sealed class HabitEntryLookupService(IHabitEntryDataTransferService entri
             ))
             .ToList();
     }
+
+    public Task<IReadOnlyList<Guid>> GetActiveUserIdsAsync(
+        DateTime fromUtc,
+        DateTime toUtc,
+        CancellationToken ct
+    ) => entries.GetActiveUserIdsAsync(fromUtc, toUtc, ct);
 }

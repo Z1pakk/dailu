@@ -1,6 +1,6 @@
-# Phase 5: the background handler
+# ✓ Phase 5: the background handler
 
-Goal: when `WeeklyInsightRequestedIntegrationEvent` arrives, build the facts, generate, and save
+Goal: when `InsightRequestedIntegrationEvent` arrives, build the facts, generate, and save
 the result. This is where the AI runs.
 
 The ai-coach subscription (`services.AddIntegrationEventSubscription<IAiCoachApplicationRoot>("ai-coach")`
@@ -11,13 +11,13 @@ in `AiCoach.Infrastructure/Setup.cs`) finds handlers by scanning the assembly, s
 
 ## Step 5.1: the handler
 
-`AiCoach.Application/EventHandlers/WeeklyInsightRequestedIntegrationEventHandler.cs`. Same shape
+`AiCoach.Application/EventHandlers/InsightRequestedIntegrationEventHandler.cs`. Same shape
 as `AiCoachTurnCompletedIntegrationEventHandler`. Inject:
 
 - `IAiCoachDbContext db`
 - `IHabitLookupService habits`
 - `IHabitEntryLookupService entries`
-- `WeeklyInsightGenerator generator`
+- `InsightGenerator generator`
 - `TimeProvider time`
 - `ILogger<...>`
 
@@ -29,7 +29,7 @@ Steps in `Handle`:
 3. **Load the data.** `habits.GetAllAsync(ct)` and `entries.GetStatsAsync(...)` for last week
    and the week before (`habitId: null` = all habits). These read `ICurrentUserService`, and
    phase 1 makes that the right user.
-4. **Build the facts** (`WeeklyFactsBuilder.Build`). Empty → `MarkNoData`, save, return.
+4. **Build the facts** (`InsightFactsBuilder.Build`). Empty → `MarkNoData`, save, return.
 5. **Generate.**
    - Success → `Complete(title, body, habitId, now)`.
    - Failure result → `Fail(now)`.

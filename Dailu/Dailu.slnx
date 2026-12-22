@@ -48,6 +48,7 @@
     <Project Path="src/modules/ai-coach/AiCoach.Domain/AiCoach.Domain.csproj" />
     <Project Path="src/modules/ai-coach/AiCoach.Infrastructure/AiCoach.Infrastructure.csproj" />
     <Project Path="src/modules/ai-coach/AiCoach.Integrations/AiCoach.Integrations.csproj" />
+    <Project Path="src/modules/ai-coach/AiCoach.UnitTests/AiCoach.UnitTests.csproj" />
   </Folder>
   <Folder Name="/src/modules/habit-entry/">
     <Project Path="src/modules/habit-entry/HabitEntry.Api/HabitEntry.Api.csproj" />

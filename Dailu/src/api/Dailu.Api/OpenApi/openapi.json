@@ -887,6 +887,84 @@
         }
       }
     },
+    "/api/ai-coach/insights/latest": {
+      "get": {
+        "tags": [
+          "AiCoach"
+        ],
+        "operationId": "GetLatestInsight",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/InsightPeriod"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai-coach/insights": {
+      "get": {
+        "tags": [
+          "AiCoach"
+        ],
+        "operationId": "GetInsights",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/InsightPeriod"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetInsightsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -1535,6 +1613,24 @@
           }
         }
       },
+      "GetInsightsResponse": {
+        "required": [
+          "insights",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "insights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InsightResponseModel"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
       "GetIntegrationConfigsResponse": {
         "required": [
           "summaries"
@@ -2111,6 +2207,57 @@
       "IdOfHabitEntryModel": { },
       "IdOfHabitResponseModel": { },
       "IdOfTagModel": { },
+      "InsightPeriod": {
+        "type": "integer"
+      },
+      "InsightResponseModel": {
+        "required": [
+          "period",
+          "periodStart",
+          "status",
+          "title",
+          "body",
+          "habitId"
+        ],
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/InsightPeriod"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InsightStatus"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "body": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "habitId": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Id"
+              }
+            ]
+          }
+        }
+      },
+      "InsightStatus": {
+        "type": "integer"
+      },
       "IntegrationConfig": {
         "required": [
           "type"

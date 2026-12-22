@@ -10,6 +10,7 @@ namespace Dailu.Infrastructure.Messaging;
 
 public class RabbitMqPublisher(RabbitMqConnection connection) : IAsyncDisposable
 {
+    public const string UserIdHeader = "x-user-id";
     private const string SequenceHeader = "x-publish-seq";
     private static readonly TimeSpan ConfirmTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan DisposeLockTimeout = TimeSpan.FromSeconds(5);
@@ -23,6 +24,7 @@ public class RabbitMqPublisher(RabbitMqConnection connection) : IAsyncDisposable
 
     public async Task PublishAsync(
         IIntegrationEvent integrationEvent,
+        Guid? userId,
         CancellationToken cancellationToken
     )
     {
@@ -52,6 +54,14 @@ public class RabbitMqPublisher(RabbitMqConnection connection) : IAsyncDisposable
 
             _pendingConfirms[sequence] = pending;
 
+            // a returned message has no delivery tag; the sequence is how OnReturnAsync finds it
+            var headers = new Dictionary<string, object?> { [SequenceHeader] = (long)sequence };
+            if (userId is not null)
+            {
+                // the consumer restores it, so ICurrentUserService works in event handlers
+                headers[UserIdHeader] = userId.Value.ToString();
+            }
+
             var properties = new BasicProperties
             {
                 MessageId = Guid.CreateVersion7().ToString(), // once per publish, see 2.2
@@ -60,8 +70,7 @@ public class RabbitMqPublisher(RabbitMqConnection connection) : IAsyncDisposable
                 ContentType = MediaTypeNames.Application.Json,
                 DeliveryMode = DeliveryModes.Persistent, // survive a broker restart
                 Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds()),
-                // a returned message has no delivery tag; this is how OnReturnAsync finds it
-                Headers = new Dictionary<string, object?> { [SequenceHeader] = (long)sequence },
+                Headers = headers,
             };
 
             try

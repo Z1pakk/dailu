@@ -10,12 +10,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { Button } from 'primeng/button';
 import { SelectButton } from 'primeng/selectbutton';
-import { HabitFetchHabits } from '@habits/state/habit.action';
+import { HabitFetchHabits, HabitGetHabits } from '@habits/state/habit.action';
 import { HabitStateSelectors } from '@habits/state/habit.selector';
 import { HabitModel } from '@habits/models/habit.model';
 import { HabitEntryGetHabitEntries } from '@habit-entries/state/habit-entry.action';
@@ -76,6 +77,7 @@ export class HabitList implements OnInit {
   private readonly _store = inject(Store);
   private readonly _route = inject(ActivatedRoute);
   private readonly _router = inject(Router);
+  private readonly _destroyRef = inject(DestroyRef);
 
   private readonly _$habits = this._store.selectSignal(HabitStateSelectors.getSlices.habits);
   private readonly _$entries = this._store.selectSignal(HabitEntryStateSelectors.getSlices.habitEntries);
@@ -129,7 +131,6 @@ export class HabitList implements OnInit {
   });
 
   constructor() {
-    const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       const el = this._clockTrack()?.nativeElement;
       if (!el) {
@@ -137,7 +138,7 @@ export class HabitList implements OnInit {
       }
       const observer = new ResizeObserver(([entry]) => this._$trackPx.set(entry!.contentRect.width));
       observer.observe(el);
-      destroyRef.onDestroy(() => observer.disconnect());
+      this._destroyRef.onDestroy(() => observer.disconnect());
     });
   }
 
@@ -154,6 +155,25 @@ export class HabitList implements OnInit {
       this._router.navigate([], { queryParams: { new: null }, replaceUrl: true });
       this.openDrawer(null);
     }
+
+    // `?habit=<id>` (dashboard "Open habit") opens that habit's drawer once.
+    const habitId = this._route.snapshot.queryParamMap.get('habit');
+    if (habitId) {
+      this._router.navigate([], { queryParams: { habit: null }, replaceUrl: true });
+      this._openWhenLoaded(habitId);
+    }
+  }
+
+  private _openWhenLoaded(habitId: string): void {
+    this._store
+      .dispatch(new HabitGetHabits())
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe(() => {
+        const habit = this._$habits().find((h) => h.id === habitId);
+        if (habit) {
+          this.openDrawer(habit);
+        }
+      });
   }
 
   protected openDrawer(habit: HabitModel | null): void {

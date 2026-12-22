@@ -28,7 +28,7 @@ public sealed class TracingBehavior<TMessage, TResponse>(ICurrentUserService cur
         );
 
         activity?.SetTag("cqrs.message_type", typeof(TMessage).FullName);
-        activity?.SetTag("cqrs.user_id", currentUserService.UserId);
+        activity?.SetTag("cqrs.user_id", currentUserService.TryGetUserId());
 
         try
         {
