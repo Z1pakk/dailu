@@ -5,7 +5,7 @@ import { HabitModel } from '@habits/models/habit.model';
 import { HabitEntryModel } from '@habit-entries/models/habit-entry.model';
 import { habitTypes } from '@habits/enums/habit-type.enum';
 import { habitEntrySources } from '@habit-entries/enums/habit-entry-source.enum';
-import { completedEntries, dayProgressLabel, dayStatus } from '@habits/lib/habit-day';
+import { completedEntries, dayProgressLabel, dayStatus, dayTotal, hasTarget } from '@habits/lib/habit-day';
 import { trackedHabits } from '@dashboard/lib/dashboard-day';
 import { isAutomated, sourceLabel } from '@habits/lib/habit-progress';
 import { isScheduledOn } from '@habits/lib/habit-schedule';
@@ -28,6 +28,15 @@ export interface EntryFeedOptions {
   query: string;
 }
 
+/** How far a measurable habit got on the row's day, from all of that day's entries. */
+export interface FeedRowProgress {
+  /** "6,200 / 10,000 steps". */
+  label: string;
+  /** 0..100, capped. */
+  percent: number;
+  done: boolean;
+}
+
 export interface FeedRow {
   kind: 'entry' | 'missed';
   key: string;
@@ -39,6 +48,8 @@ export interface FeedRow {
   sourceLabel: string;
   isAuto: boolean;
   detail: string;
+  /** Null for habits without a target (binary ones). */
+  progress: FeedRowProgress | null;
   day: string;
 }
 
@@ -130,6 +141,8 @@ export function entryFeed(
       sourceLabel: tagOf(e, habit),
       isAuto,
       detail: detailOf(e, habit),
+      // From `live`, not `shown`: filters must not change the day's total.
+      progress: progressOf(habit, live, localDay(e.completedAtUtc)),
       day: localDay(e.completedAtUtc),
     });
   }
@@ -159,6 +172,7 @@ export function entryFeed(
           sourceLabel: 'missed',
           isAuto: isAutomated(h),
           detail: missedDetail(h, live, day),
+          progress: progressOf(h, live, day),
           day,
         });
       }
@@ -186,13 +200,31 @@ export function entryFeed(
   return { days: feedDays, counts: { total: shown.length, auto, manual: shown.length - auto }, hasEarlier };
 }
 
-/** Why a scheduled day counts as missed: nothing came in, or not enough ("6,200 / 10,000 steps"). */
+/** Why a scheduled day counts as missed: nothing came in, or not enough (the bar shows how much). */
 function missedDetail(habit: HabitModel, entries: readonly HabitEntryModel[], day: string): string {
   if (dayStatus(habit, entries, day) === 'progress') {
-    return `below target · ${dayProgressLabel(habit, entries, day)}`;
+    return 'below target';
   }
   if (isAutomated(habit)) {
     return 'no matching activity';
   }
   return 'not logged';
+}
+
+/** Day total against the target for a measurable habit; null when it has no target. */
+function progressOf(
+  habit: HabitModel | undefined,
+  entries: readonly HabitEntryModel[],
+  day: string,
+): FeedRowProgress | null {
+  if (!habit || !hasTarget(habit)) {
+    return null;
+  }
+  const total = dayTotal(habit, entries, day);
+  const percent = Math.min(100, Math.round((total / habit.target.value) * 100));
+  return {
+    label: dayProgressLabel(habit, entries, day),
+    percent,
+    done: total >= habit.target.value,
+  };
 }

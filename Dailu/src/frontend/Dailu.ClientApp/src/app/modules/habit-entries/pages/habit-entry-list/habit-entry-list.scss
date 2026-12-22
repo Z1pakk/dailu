@@ -172,11 +172,48 @@
 }
 
 .detail {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: dl.space(12);
+  min-width: 0;
   color: var(--p-text-muted-color);
   font-size: 13px;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.detail-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Measurable habits: day total against the target.
+.progress {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: dl.space(8);
+}
+
+.bar {
+  display: block;
+}
+
+.bar-track {
+  fill: var(--dl-bg-muted);
+}
+
+.bar-fill {
+  fill: var(--p-text-muted-color);
+}
+
+.progress.is-done {
+  .bar-fill {
+    fill: var(--p-primary-color);
+  }
+
+  .progress-label {
+    color: var(--p-primary-color);
+  }
 }
 
 .action {

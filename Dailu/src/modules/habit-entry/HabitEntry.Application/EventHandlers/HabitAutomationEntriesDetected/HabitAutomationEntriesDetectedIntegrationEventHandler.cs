@@ -4,6 +4,7 @@ using HabitEntry.Application.Persistence;
 using HabitEntry.Domain.Aggregates;
 using HabitEntry.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using SharedKernel.Event;
 using StrictId;
 
@@ -11,7 +12,8 @@ namespace HabitEntry.Application.EventHandlers.HabitAutomationEntriesDetected;
 
 public sealed class HabitAutomationEntriesDetectedIntegrationEventHandler(
     IHabitEntryDbContext dbContext,
-    IEventDispatcher eventDispatcher
+    IEventDispatcher eventDispatcher,
+    ILogger<HabitAutomationEntriesDetectedIntegrationEventHandler> logger
 ) : IEventHandler<HabitAutomationEntriesDetectedIntegrationEvent>
 {
     public async ValueTask Handle(
@@ -61,6 +63,12 @@ public sealed class HabitAutomationEntriesDetectedIntegrationEventHandler(
 
                 if (updateResult.IsFailure)
                 {
+                    logger.LogWarning(
+                        "Skipped automation entry update for habit {HabitId}, external id {ExternalId}: {Error}",
+                        entry.HabitId,
+                        entry.ExternalId,
+                        updateResult.Error
+                    );
                     continue;
                 }
 
@@ -81,6 +89,12 @@ public sealed class HabitAutomationEntriesDetectedIntegrationEventHandler(
 
             if (createResult.IsFailure)
             {
+                logger.LogWarning(
+                    "Skipped automation entry for habit {HabitId}, external id {ExternalId}: {Error}",
+                    entry.HabitId,
+                    entry.ExternalId,
+                    createResult.Error
+                );
                 continue;
             }
 

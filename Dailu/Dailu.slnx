@@ -68,6 +68,7 @@
     <Project Path="src/modules/habit-user/HabitUser.Integrations/HabitUser.Integrations.csproj" />
     <Project Path="src/modules/habit-user/HabitUser.Strava/HabitUser.Strava.csproj" />
     <Project Path="src/modules/habit-user/HabitUser.Github/HabitUser.Github.csproj" />
+    <Project Path="src/modules/habit-user/HabitUser.UnitTests/HabitUser.UnitTests.csproj" />
   </Folder>
   <Folder Name="/src/modules/habit/">
     <Project Path="src/modules/habit/Habit.Api/Habit.Api.csproj" />
