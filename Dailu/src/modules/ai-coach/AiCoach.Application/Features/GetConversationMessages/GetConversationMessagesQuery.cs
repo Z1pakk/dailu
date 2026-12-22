@@ -55,9 +55,7 @@ public sealed class GetConversationMessagesQueryHandler(
         // someone else's chat → 404, not 403: don't reveal that it exists
         if (!owned)
         {
-            return Result<GetConversationMessagesQueryResponse>.NotFound(
-                "Conversation not found."
-            );
+            return Result<GetConversationMessagesQueryResponse>.NotFound("Conversation not found.");
         }
 
         // only what the user saw: summaries are internal
@@ -78,9 +76,7 @@ public sealed class GetConversationMessagesQueryHandler(
 
             if (beforeAtUtc is null)
             {
-                return Result<GetConversationMessagesQueryResponse>.NotFound(
-                    "Message not found."
-                );
+                return Result<GetConversationMessagesQueryResponse>.NotFound("Message not found.");
             }
 
             messages = messages.Where(m => m.CreatedAtUtc < beforeAtUtc);

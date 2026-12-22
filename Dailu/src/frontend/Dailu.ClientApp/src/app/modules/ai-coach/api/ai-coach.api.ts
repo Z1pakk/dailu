@@ -8,7 +8,10 @@ import { CoachStreamEvent } from '@ai-coach/models/coach-stream-event.model';
 import { ConversationModel } from '@ai-coach/models/conversation.model';
 import { CreateConversationResponseModel } from '@ai-coach/models/responses/create-conversation.response';
 import { GetConversationsResponseModel } from '@ai-coach/models/responses/get-conversations.response';
+import { GetInsightsResponseModel } from '@ai-coach/models/responses/get-insights.response';
 import { GetMessagesResponseModel } from '@ai-coach/models/responses/get-messages.response';
+import { InsightPeriod } from '@ai-coach/enums/insight-period.enum';
+import { InsightModel } from '@ai-coach/models/insight.model';
 
 export const MESSAGES_PAGE_SIZE = 50;
 
@@ -19,6 +22,7 @@ export class AiCoachApi {
   private readonly _http = inject(HttpClient);
 
   private readonly baseUrl = `${environment.apiUrl}/ai-coach/conversations`;
+  private readonly insightsUrl = `${environment.apiUrl}/ai-coach/insights`;
 
   /** `GET /ai-coach/conversations` — the user's chats, newest first. */
   public getConversations(): Observable<ConversationModel[]> {
@@ -43,6 +47,30 @@ export class AiCoachApi {
   /** `DELETE /ai-coach/conversations/{id}` (soft delete). */
   public deleteConversation(conversationId: string): Observable<void> {
     return this._http.delete<void>(`${this.baseUrl}/${conversationId}`);
+  }
+
+  /** `GET /ai-coach/insights?period=&before=` — finished insights, newest first; `before` is a `periodStart`. */
+  public getInsights(period: InsightPeriod, before: string | null = null): Observable<GetInsightsResponseModel> {
+    let params = new HttpParams().set('period', period);
+    if (before) {
+      params = params.set('before', before);
+    }
+
+    return this._http.get<GetInsightsResponseModel>(this.insightsUrl, {
+      params,
+      context: httpContext().showErrorNotification(false).build(),
+    });
+  }
+
+  /**
+   * `GET /ai-coach/insights/latest?period=` — the last finished period. Its first call starts the
+   * writing and answers `pending`. Errors stay quiet here: the card shows them.
+   */
+  public getLatestInsight(period: InsightPeriod): Observable<InsightModel> {
+    return this._http.get<InsightModel>(`${this.insightsUrl}/latest`, {
+      params: new HttpParams().set('period', period),
+      context: httpContext().showErrorNotification(false).build(),
+    });
   }
 
   /**

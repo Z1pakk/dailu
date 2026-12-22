@@ -25,6 +25,13 @@ public interface IHabitEntryDataTransferService
         Id? habitId,
         CancellationToken ct
     );
+
+    // every user with an entry in the range; for background jobs, never for a user's request
+    Task<IReadOnlyList<Guid>> GetActiveUserIdsAsync(
+        DateTime fromUtc,
+        DateTime toUtc,
+        CancellationToken ct
+    );
 }
 
 public sealed class HabitEntryDataTransferService(
@@ -104,7 +111,21 @@ public sealed class HabitEntryDataTransferService(
             .ToList();
     }
 
-    // the one place the user filter lives, so no method can forget it
+    // on purpose without the user filter: it returns ids only, no user's data
+    public async Task<IReadOnlyList<Guid>> GetActiveUserIdsAsync(
+        DateTime fromUtc,
+        DateTime toUtc,
+        CancellationToken ct
+    ) =>
+        await dbContext
+            .HabitEntries.AsNoTracking()
+            .Where(e => !e.IsArchived)
+            .Where(e => e.CompletedAtUtc >= fromUtc && e.CompletedAtUtc < toUtc)
+            .Select(e => e.UserId)
+            .Distinct()
+            .ToListAsync(ct);
+
+    // the one place the user filter lives, so no method that reads entries can forget it
     private IQueryable<HabitEntryEntity> Scope(DateTime fromUtc, DateTime toUtc, Id? habitId)
     {
         var query = dbContext

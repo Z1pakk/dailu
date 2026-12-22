@@ -1,10 +1,12 @@
-﻿using System.Text.Json;
+﻿using System.Text;
+using System.Text.Json;
 using Dailu.Events;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using SharedInfrastructure.Event;
+using SharedInfrastructure.User;
 using SharedKernel.Event;
 
 namespace Dailu.Infrastructure.Messaging;
@@ -102,7 +104,10 @@ public sealed class RabbitMqQueueConsumer(
 
         try
         {
-            await using var scope = scopeFactory.CreateAsyncScope();
+            await using var scope = scopeFactory.CreateUserScope(
+                ReadUserId(delivery.BasicProperties)
+            );
+
             await ModuleHandlers.InvokeAsync(
                 scope.ServiceProvider,
                 integrationEvent,
@@ -137,6 +142,25 @@ public sealed class RabbitMqQueueConsumer(
             // requeue: false → dead-lettered to the retry queue instead of straight back to the front
             await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false);
         }
+    }
+
+    private static Guid? ReadUserId(IReadOnlyBasicProperties properties)
+    {
+        if (
+            properties.Headers is null
+            || !properties.Headers.TryGetValue(RabbitMqPublisher.UserIdHeader, out var raw)
+        )
+        {
+            return null;
+        }
+
+        // the client hands string headers back as bytes
+        if (raw is not byte[] bytes || !Guid.TryParse(Encoding.UTF8.GetString(bytes), out var id))
+        {
+            return null;
+        }
+
+        return id;
     }
 
     private async Task ParkAsync(IChannel channel, BasicDeliverEventArgs delivery, Exception error)

@@ -37,4 +37,11 @@ public interface IHabitEntryLookupService
         Id? habitId,
         CancellationToken ct
     );
+
+    /// <summary>Every user who logged something in the range. For background jobs only.</summary>
+    Task<IReadOnlyList<Guid>> GetActiveUserIdsAsync(
+        DateTime fromUtc,
+        DateTime toUtc,
+        CancellationToken ct
+    );
 }

@@ -8,13 +8,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SharedKernel.CQRS;
 using SharedKernel.ResultPattern;
+using SharedKernel.User;
 
 namespace HabitUser.GoogleHealth.Commands;
 
+/// <summary>Background sync of the current user's Google Health integration. Has no cooldown.</summary>
 public class PollGoogleHealthActivityCommand : ICommand<Result>;
 
 public class PollGoogleHealthActivityCommandHandler(
     IHabitUserDbContext dbContext,
+    ICurrentUserService currentUserService,
     IGoogleHealthActivityService googleHealthActivityService,
     IGoogleHealthStepsService googleHealthStepsService,
     TimeProvider timeProvider,
@@ -26,83 +29,82 @@ public class PollGoogleHealthActivityCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var integrationConfigs = await dbContext
+        var userId = currentUserService.UserId;
+
+        var entity = await dbContext
             .IntegrationConfigs.Include(x => x.HabitUser)
-            .Where(c => c.Provider == IntegrationProvider.GoogleHealth)
-            .ToListAsync(cancellationToken);
-
-        foreach (var entity in integrationConfigs)
-        {
-            if (entity.Config is not GoogleHealthIntegrationConfig googleHealthConfig)
-            {
-                continue;
-            }
-
-            var startedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
-            IReadOnlyList<IntegrationActivityItem> activities = [];
-            string? errorMessage;
-
-            try
-            {
-                var activityResult = await googleHealthActivityService.PollAndSendAsync(
-                    entity.HabitUser.IdentityUserId,
-                    googleHealthConfig,
-                    entity.LastSyncedAtUtc,
-                    cancellationToken
-                );
-
-                // Reuse whatever config the activity call ended up with, so the steps call doesn't
-                // attempt a redundant refresh against a token that was just rotated.
-                var effectiveConfig = activityResult.RefreshedConfig ?? googleHealthConfig;
-
-                var stepsResult = await googleHealthStepsService.PollAndSendAsync(
-                    entity.HabitUser.IdentityUserId,
-                    effectiveConfig,
-                    entity.LastSyncedAtUtc,
-                    cancellationToken
-                );
-
-                var refreshedConfig = stepsResult.RefreshedConfig ?? activityResult.RefreshedConfig;
-
-                if (refreshedConfig is not null)
-                {
-                    entity.Config = refreshedConfig;
-                }
-
-                activities = [.. activityResult.Activities ?? [], .. stepsResult.Activities ?? []];
-
-                var errors = new[] { activityResult.Result, stepsResult.Result }
-                    .Where(r => r.IsFailure)
-                    .Select(r => r.Error)
-                    .ToList();
-
-                errorMessage = errors.Count > 0 ? string.Join(" ", errors) : null;
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                logger.LogError(
-                    ex,
-                    "Google Health polling failed for config {ConfigId}",
-                    entity.Id
-                );
-                errorMessage = "Unexpected error while syncing Google Health.";
-            }
-
-            var finishedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
-
-            dbContext.AddSyncLog(
-                entity,
-                startedAtUtc,
-                finishedAtUtc,
-                entity.LastSyncedAtUtc,
-                activities,
-                errorMessage
+            .FirstOrDefaultAsync(
+                c =>
+                    c.HabitUser.IdentityUserId == userId
+                    && c.Provider == IntegrationProvider.GoogleHealth,
+                cancellationToken
             );
 
-            if (errorMessage is null)
+        if (entity?.Config is not GoogleHealthIntegrationConfig googleHealthConfig)
+        {
+            return Result.NotFound("Google Health integration not found.");
+        }
+
+        var startedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
+        IReadOnlyList<IntegrationActivityItem> activities = [];
+        string? errorMessage;
+
+        try
+        {
+            var activityResult = await googleHealthActivityService.PollAndSendAsync(
+                userId,
+                googleHealthConfig,
+                entity.LastSyncedAtUtc,
+                cancellationToken
+            );
+
+            // Reuse whatever config the activity call ended up with, so the steps call doesn't
+            // attempt a redundant refresh against a token that was just rotated.
+            var effectiveConfig = activityResult.RefreshedConfig ?? googleHealthConfig;
+
+            var stepsResult = await googleHealthStepsService.PollAndSendAsync(
+                userId,
+                effectiveConfig,
+                entity.LastSyncedAtUtc,
+                cancellationToken
+            );
+
+            var refreshedConfig = stepsResult.RefreshedConfig ?? activityResult.RefreshedConfig;
+
+            if (refreshedConfig is not null)
             {
-                entity.LastSyncedAtUtc = finishedAtUtc;
+                entity.Config = refreshedConfig;
             }
+
+            activities = [.. activityResult.Activities ?? [], .. stepsResult.Activities ?? []];
+
+            var errors = new[] { activityResult.Result, stepsResult.Result }
+                .Where(r => r.IsFailure)
+                .Select(r => r.Error)
+                .ToList();
+
+            errorMessage = errors.Count > 0 ? string.Join(" ", errors) : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Google Health polling failed for config {ConfigId}", entity.Id);
+            errorMessage = "Unexpected error while syncing Google Health.";
+        }
+
+        var finishedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
+
+        dbContext.AddSyncLog(
+            entity,
+            startedAtUtc,
+            finishedAtUtc,
+            entity.LastSyncedAtUtc,
+            activities,
+            errorMessage
+        );
+
+        if (errorMessage is null)
+        {
+            entity.LastSyncedAtUtc = finishedAtUtc;
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

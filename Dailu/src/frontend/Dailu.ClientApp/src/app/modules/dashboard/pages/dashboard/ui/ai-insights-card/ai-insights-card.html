@@ -3,12 +3,39 @@
   AI insights
 </p>
 
-<h2 class="ai-title">You’re most consistent before noon.</h2>
-<p class="dl-body-sm ai-body">
-  “Read” slipped twice this week at 12:30. Moving it to 11:30 would keep your streak safer.
-</p>
+<div class="ai-content" aria-live="polite">
+  @switch ($state()) {
+    @case ('ready') {
+      <h2 class="ai-title">{{ $insight()?.title }}</h2>
+      <p class="dl-body-sm ai-body">{{ $insight()?.body }}</p>
+    }
+    @case ('empty') {
+      <p class="dl-body-sm ai-body">
+        Nothing was logged last week. Log your habits this week to get your next insight.
+      </p>
+    }
+    @case ('failed') {
+      <p class="dl-body-sm ai-body">Couldn’t write this week’s insight. Try again later.</p>
+    }
+    @default {
+      <p-skeleton width="80%" height="1.5rem" />
+      <p-skeleton />
+      <p-skeleton width="60%" />
+      @if ($state() === 'pending') {
+        <p class="dl-body-sm ai-body">Writing your weekly insight…</p>
+      }
+    }
+  }
+</div>
 
-<div class="ai-actions" pTooltip="Coming soon" tooltipPosition="top">
-  <p-button label="Open habit" severity="secondary" [outlined]="true" size="small" [disabled]="true" />
-  <p-button label="All insights →" [text]="true" severity="secondary" [disabled]="true" />
+<div class="ai-actions">
+  <p-button
+    label="Open habit"
+    severity="secondary"
+    [outlined]="true"
+    size="small"
+    [disabled]="!$insight()?.habitId"
+    (onClick)="openHabit()"
+  />
+  <p-button label="All insights →" [text]="true" severity="secondary" (onClick)="openAll()" />
 </div>

@@ -1,4 +1,4 @@
-# Phase 7: frontend
+# ✓ Phase 7: frontend
 
 Goal: the dashboard's `ai-insights-card` shows the real weekly insight, and updates by itself
 while it's being written.
@@ -15,26 +15,27 @@ Files:
 
 Next to the other ai-coach enums and models:
 
-- `enums/weekly-insight-status.enum.ts`: `Pending`, `Ready`, `NoData`, `Failed`, the same
+- `enums/insight-status.enum.ts`: `Pending`, `Ready`, `NoData`, `Failed`, the same
   values as the backend enum;
-- `models/weekly-insight.model.ts`: `weekStart`, `status`, `title`, `body`, `habitId`.
+- `enums/insight-period.enum.ts`: `weekly`;
+- `models/insight.model.ts`: `period`, `periodStart`, `status`, `title`, `body`, `habitId`.
 
 ## Step 7.2: the API call
 
-In `ai-coach.api.ts`: `getWeeklyInsight(): Observable<WeeklyInsight>` →
-`GET /ai-coach/insights/weekly`.
+In `ai-coach.api.ts`: `getLatestInsight(period): Observable<InsightModel>` →
+`GET /ai-coach/insights/latest?period=`.
 
 ## Step 7.3: the service with polling
 
-`modules/ai-coach/services/weekly-insight.service.ts` (`@Injectable({ providedIn: 'root' })`):
+`modules/ai-coach/services/latest-insight.service.ts` (`@Injectable()`, provided by the card, so leaving the page stops the polling):
 
 - a signal `insight` and a signal `state`: `'loading' | 'pending' | 'ready' | 'empty' | 'failed'`;
 - `load()`: call the API. While the status is `Pending`, call again every **3 s**. Stop after
   **20 tries** (~1 min) and set `failed`.
-- Use RxJS for the loop (`timer(0, 3000)` + `switchMap` + `takeWhile(status === Pending, true)`
-  + `take(20)`), and `takeUntilDestroyed` / `DestroyRef` so leaving the dashboard stops it.
+- Use RxJS for the loop: `expand` (next call 3 s after the last answer) + `take(20)` +
+  `takeUntilDestroyed`. `timer` + `switchMap` would cancel any answer slower than 3 s.
 
-Write `weekly-insight.service.spec.ts`: Ready first try → one call; Pending then Ready → stops
+Write `latest-insight.service.spec.ts`: Ready first try → one call; Pending then Ready → stops
 after Ready; always Pending → `failed` after 20 (use fake timers).
 
 ## Step 7.4: the card
@@ -53,8 +54,9 @@ after Ready; always Pending → `failed` after 20 (use fake timers).
 
 Buttons:
 
-- **Open habit**: enabled only when `habitId` is set; goes to that habit.
-- **All insights →**: stays disabled with "Coming soon" (see [08-later.md](08-later.md)).
+- **Open habit**: enabled only when `habitId` is set; goes to `/app/habits?habit=<id>`,
+  which opens that habit's drawer.
+- **All insights →**: goes to `/app/insights` (see [08-later.md](08-later.md)).
 
 No component spec (services only).
 

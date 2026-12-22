@@ -19,7 +19,7 @@ export const MAIN_NAV: readonly MainNavItem[] = [
   { label: 'Dashboard', icon: 'pi pi-th-large', route: 'dashboard' },
   { label: 'Habits', icon: 'pi pi-check-circle', route: 'habits' },
   { label: 'Entries', icon: 'pi pi-list', route: 'entries' },
-  { label: 'Insights', icon: 'pi pi-sparkles', route: null },
+  { label: 'Insights', icon: 'pi pi-sparkles', route: 'insights' },
   { label: 'Tags', icon: 'pi pi-tag', route: 'tags' },
   { label: 'Integrations', icon: 'pi pi-link', route: 'integrations' },
 ];

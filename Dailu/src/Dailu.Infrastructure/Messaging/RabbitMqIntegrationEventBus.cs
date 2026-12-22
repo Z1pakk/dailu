@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SharedInfrastructure.Event;
 using SharedKernel.Event;
+using SharedKernel.User;
 
 namespace Dailu.Infrastructure.Messaging;
 
@@ -10,6 +11,7 @@ namespace Dailu.Infrastructure.Messaging;
 public sealed partial class RabbitMqIntegrationEventBus(
     RabbitMqPublisher publisher,
     IEnumerable<IntegrationEventSubscription> subscriptions,
+    ICurrentUserService currentUserService,
     ILogger<RabbitMqIntegrationEventBus> logger
 ) : IIntegrationEventBus
 {
@@ -30,7 +32,11 @@ public sealed partial class RabbitMqIntegrationEventBus(
 
         try
         {
-            await publisher.PublishAsync(integrationEvent, cancellationToken);
+            await publisher.PublishAsync(
+                integrationEvent,
+                currentUserService.TryGetUserId(),
+                cancellationToken
+            );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

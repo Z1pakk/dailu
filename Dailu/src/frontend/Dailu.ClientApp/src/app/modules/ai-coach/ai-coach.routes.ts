@@ -23,4 +23,9 @@ export const aiCoachRoutes: Routes = [
     matcher: coachMatcher,
     loadComponent: () => import('./pages/coach-page/coach-page').then((m) => m.CoachPage),
   },
+  {
+    title: 'Dailu - Insights',
+    path: 'insights',
+    loadComponent: () => import('./pages/insights-page/insights-page').then((m) => m.InsightsPage),
+  },
 ];

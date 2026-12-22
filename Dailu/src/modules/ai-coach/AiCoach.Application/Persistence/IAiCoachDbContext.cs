@@ -8,4 +8,5 @@ public interface IAiCoachDbContext : IAppDbContextBase
 {
     DbSet<ConversationEntity> Conversations { get; set; }
     DbSet<ConversationMessageEntity> ConversationMessages { get; set; }
+    DbSet<InsightEntity> Insights { get; set; }
 }

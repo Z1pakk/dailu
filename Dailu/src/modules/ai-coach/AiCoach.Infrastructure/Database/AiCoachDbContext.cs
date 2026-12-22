@@ -16,6 +16,7 @@ public sealed class AiCoachDbContext(
 
     public DbSet<ConversationEntity> Conversations { get; set; }
     public DbSet<ConversationMessageEntity> ConversationMessages { get; set; }
+    public DbSet<InsightEntity> Insights { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

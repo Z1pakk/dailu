@@ -1,0 +1,98 @@
+using System.Text.Json;
+using Microsoft.Extensions.AI;
+using SharedKernel.ResultPattern;
+using StrictId;
+
+namespace AiCoach.Application.Insights;
+
+public sealed record GeneratedInsight(string Title, string Body, Id? HabitId);
+
+/// <summary>
+/// Facts in, checked insight out. Asks a second time when the answer is unusable: small models
+/// sometimes leave a field out. Provider exceptions go to the caller.
+/// </summary>
+public sealed class InsightGenerator(IChatClient chatClient)
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public async Task<Result<GeneratedInsight>> GenerateAsync(
+        InsightFacts facts,
+        CancellationToken ct
+    )
+    {
+        var first = await AskAsync(facts, ct);
+        if (first.IsSuccess)
+        {
+            return first;
+        }
+
+        return await AskAsync(facts, ct);
+    }
+
+    private async Task<Result<GeneratedInsight>> AskAsync(InsightFacts facts, CancellationToken ct)
+    {
+        var response = await chatClient.GetResponseAsync(
+            [
+                new ChatMessage(ChatRole.System, InsightPrompt.System),
+                new ChatMessage(ChatRole.User, InsightPrompt.RenderFacts(facts)),
+            ],
+            // plain JSON mode: works on Ollama and on every Groq model, unlike JSON schemas
+            new ChatOptions { ResponseFormat = ChatResponseFormat.Json },
+            ct
+        );
+
+        return Parse(response.Text, facts);
+    }
+
+    public static Result<GeneratedInsight> Parse(string text, InsightFacts facts)
+    {
+        // some models still wrap the object in prose or a code fence
+        var start = text.IndexOf('{', StringComparison.Ordinal);
+        var end = text.LastIndexOf('}');
+        if (start < 0 || end < start)
+        {
+            return Result<GeneratedInsight>.Failure("The model returned no JSON object.");
+        }
+
+        InsightJson? json;
+        try
+        {
+            json = JsonSerializer.Deserialize<InsightJson>(text[start..(end + 1)], JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return Result<GeneratedInsight>.Failure("The model returned invalid JSON.");
+        }
+
+        if (string.IsNullOrWhiteSpace(json?.Title) || string.IsNullOrWhiteSpace(json.Body))
+        {
+            return Result<GeneratedInsight>.Failure("The model returned no title or no body.");
+        }
+
+        return Result<GeneratedInsight>.Success(
+            new GeneratedInsight(json.Title, json.Body, FindHabitId(json.HabitId, facts))
+        );
+    }
+
+    // models make ids up: keep only one that is in the facts
+    private static Id? FindHabitId(string? habitId, InsightFacts facts)
+    {
+        foreach (var habit in facts.Habits)
+        {
+            if (
+                string.Equals(
+                    habit.HabitId.ToString(),
+                    habitId?.Trim(),
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+            {
+                return habit.HabitId;
+            }
+        }
+
+        return null;
+    }
+
+    private sealed record InsightJson(string? Title, string? Body, string? HabitId);
+}

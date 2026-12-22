@@ -35,7 +35,7 @@ public class AuditInterceptor(ICurrentUserService currentUserService, TimeProvid
         }
 
         var now = dateTimeProvider.GetUtcNow().UtcDateTime;
-        var userId = currentUserService.UserId;
+        var userId = currentUserService.TryGetUserId(); // null = saved by the system
 
         var entries = context
             .ChangeTracker.Entries<IAuditableEntity>()
