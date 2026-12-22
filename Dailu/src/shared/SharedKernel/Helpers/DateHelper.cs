@@ -8,4 +8,17 @@ public static class DateHelper
     /// </summary>
     public static DateTime ToNoonUtc(DateOnly date) =>
         date.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+
+    /// <summary>
+    /// How far a time sent by a client (or a provider) may be ahead of the server's clock and
+    /// still count as "now". Clocks are never exactly in sync: a "just now" check-off from the
+    /// browser can be a few seconds ahead of the server.
+    /// </summary>
+    public static readonly TimeSpan AllowedClockSkew = TimeSpan.FromMinutes(5);
+
+    /// <summary>True when <paramref name="utc"/> is later than now plus <see cref="AllowedClockSkew"/>.</summary>
+    public static bool IsInFuture(DateTime utc, DateTime utcNow) => utc > utcNow + AllowedClockSkew;
+
+    /// <inheritdoc cref="IsInFuture(DateTime, DateTime)"/>
+    public static bool IsInFuture(DateTime utc) => IsInFuture(utc, DateTime.UtcNow);
 }

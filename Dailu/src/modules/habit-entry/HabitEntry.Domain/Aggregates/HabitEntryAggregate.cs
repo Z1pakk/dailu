@@ -2,6 +2,7 @@ using Dailu.Events;
 using Dailu.Events.IntegrationEvents;
 using HabitEntry.Domain.Entities;
 using HabitEntry.Domain.Enums;
+using SharedKernel.Helpers;
 using SharedKernel.ResultPattern;
 
 namespace HabitEntry.Domain.Aggregates;
@@ -51,7 +52,7 @@ public sealed class HabitEntryAggregate : Aggregate
             return Result<HabitEntryAggregate>.BadRequest("HabitId is required.");
         }
 
-        if (completedAtUtc > DateTime.UtcNow)
+        if (DateHelper.IsInFuture(completedAtUtc))
         {
             return Result<HabitEntryAggregate>.BadRequest("Date cannot be in the future.");
         }
@@ -122,7 +123,7 @@ public sealed class HabitEntryAggregate : Aggregate
             return Result.BadRequest("Value must be greater than or equal to zero.");
         }
 
-        if (completedAt > DateTime.UtcNow)
+        if (DateHelper.IsInFuture(completedAt))
         {
             return Result.BadRequest("Date cannot be in the future.");
         }

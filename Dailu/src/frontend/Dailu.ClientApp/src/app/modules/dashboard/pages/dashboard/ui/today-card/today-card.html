@@ -35,10 +35,12 @@
                 <i class="pi pi-check" aria-hidden="true"></i>
               }
             </button>
-            <span class="today-name">{{ habit.name }}</span>
-            @if (habit.progressLabel) {
-              <span class="dl-mono-sm today-progress">{{ habit.progressLabel }}</span>
-            }
+            <span class="today-text">
+              <span class="today-name" [attr.title]="habit.name">{{ habit.name }}</span>
+              @if (habit.progressLabel) {
+                <span class="dl-mono-sm today-progress">{{ habit.progressLabel }}</span>
+              }
+            </span>
             @if (habit.sourceLabel) {
               <span class="pill">{{ habit.sourceLabel }}</span>
             } @else if (habit.isAutomated) {

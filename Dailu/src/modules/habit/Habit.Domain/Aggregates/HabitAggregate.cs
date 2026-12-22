@@ -4,6 +4,7 @@ using Habit.Domain.Entities;
 using Habit.Domain.Enums;
 using Habit.Domain.ValueObjects;
 using Habit.Domain.ValueObjects.AutomationFilters;
+using SharedKernel.Helpers;
 using SharedKernel.ResultPattern;
 using StrictId;
 
@@ -325,7 +326,7 @@ public sealed class HabitAggregate : Aggregate
 
     public Result Complete(DateTime completedAtUtc)
     {
-        if (completedAtUtc > DateTime.UtcNow)
+        if (DateHelper.IsInFuture(completedAtUtc))
         {
             return Result.BadRequest("Completion date cannot be in the future.");
         }
