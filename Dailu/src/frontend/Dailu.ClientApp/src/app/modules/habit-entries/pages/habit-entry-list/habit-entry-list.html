@@ -43,7 +43,21 @@
           <span class="tag" [class.is-auto]="row.isAuto && row.kind === 'entry'" [class.is-missed]="row.kind === 'missed'">
             {{ row.sourceLabel }}
           </span>
-          <span class="detail">{{ row.detail }}</span>
+          <span class="detail">
+            @if (row.progress; as progress) {
+              <span class="progress" [class.is-done]="progress.done">
+                <svg class="bar" width="96" height="6" role="progressbar" [attr.aria-valuenow]="progress.percent"
+                     aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="row.habitName + ' progress'">
+                  <rect class="bar-track" width="100%" height="6" rx="3" />
+                  <rect class="bar-fill" [attr.width]="progress.percent + '%'" height="6" rx="3" />
+                </svg>
+                <span class="dl-mono-sm progress-label">{{ progress.label }}</span>
+              </span>
+            }
+            @if (row.detail) {
+              <span class="detail-text">{{ row.detail }}</span>
+            }
+          </span>
           @if (row.kind === 'missed') {
             <button type="button" class="action" (click)="logEntry(row)">Log manually</button>
           } @else {

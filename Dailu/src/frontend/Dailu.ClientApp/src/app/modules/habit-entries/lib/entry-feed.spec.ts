@@ -140,7 +140,33 @@ describe('entry-feed', () => {
     const yesterday = feed.days.find((d) => d.day === '2026-11-04')!;
     expect([yesterday.done, yesterday.total]).toEqual([0, 1]);
     expect(yesterday.rows.map((r) => r.kind)).toEqual(['entry', 'missed']);
-    expect(yesterday.rows[1]!.detail).toBe('below target · 12 / 20 pages');
+    expect(yesterday.rows[1]!.detail).toBe('below target');
+    expect(yesterday.rows[1]!.progress).toEqual({ label: '12 / 20 pages', percent: 60, done: false });
+  });
+
+  it('should show the day total against the target on measurable rows', () => {
+    const feed = entryFeed([read, run], [
+      entry('read', TODAY, '08:00', { value: 5 }),
+      entry('read', TODAY, '13:00', { value: 7 }),
+      entry('run', TODAY, '06:00'),
+    ], opts({ days: 1 }));
+    const rows = feed.days[0]!.rows;
+    expect(rows[0]!.progress).toEqual({ label: '12 / 20 pages', percent: 60, done: false });
+    expect(rows[1]!.progress).toEqual(rows[0]!.progress);
+    expect(rows[2]!.progress).toBeNull();
+  });
+
+  it('should cap progress at 100% and mark it done', () => {
+    const feed = entryFeed([read], [entry('read', TODAY, '10:00', { value: 30 })], opts({ days: 1 }));
+    expect(feed.days[0]!.rows[0]!.progress).toEqual({ label: '30 / 20 pages', percent: 100, done: true });
+  });
+
+  it('should count filtered-out entries in the progress', () => {
+    const feed = entryFeed([read], [
+      entry('read', TODAY, '08:00', { value: 15, source: habitEntrySources.automation }),
+      entry('read', TODAY, '13:00', { value: 5 }),
+    ], opts({ days: 1, source: 'manual' }));
+    expect(feed.days[0]!.rows[0]!.progress!.done).toBeTrue();
   });
 
   it('should filter by source, habit and search text', () => {

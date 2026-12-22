@@ -59,7 +59,7 @@ public sealed class GoogleHealthStepsService(
                 ExternalId: BuildStepsExternalId(identityUserId, s.Date),
                 // Google's daily rollup only reports a civil date, not a time. Stamping the poll
                 // time moved yesterday's total to today when a poll ran after midnight.
-                OccurredAtUtc: DateHelper.ToNoonUtc(s.Date),
+                OccurredAtUtc: OccurredAt(s.Date),
                 Notes: null,
                 Value: (int)Math.Min(s.StepCount, int.MaxValue),
                 Source: new IntegrationActivitySourceDetails("Steps")
@@ -102,6 +102,21 @@ public sealed class GoogleHealthStepsService(
             updatedConfig,
             steps.Where(s => changedIds.Contains(s.ExternalId)).ToList()
         );
+    }
+
+    // Noon UTC keeps a past day's total on its own day. For today, noon UTC can still be ahead
+    // of now (any poll before 12:00 UTC), and entries can't be in the future, so the
+    // partial total was dropped; cap it at now.
+    private DateTime OccurredAt(DateOnly date)
+    {
+        var noon = DateHelper.ToNoonUtc(date);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        if (noon > now)
+        {
+            return now;
+        }
+
+        return noon;
     }
 
     private static bool IsChanged(GoogleHealthStepsModel steps, GoogleHealthStepsSnapshot? last)
