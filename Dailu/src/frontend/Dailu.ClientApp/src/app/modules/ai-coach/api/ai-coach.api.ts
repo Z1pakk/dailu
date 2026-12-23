@@ -64,7 +64,7 @@ export class AiCoachApi {
     });
   }
 
-  /** `GET /ai-coach/insights/{periodStart}/habits?period=` — every habit's numbers behind one insight. */
+  /** `GET /ai-coach/insights/{periodStart}/habits?period=` — what one insight says about every habit. */
   public getInsightHabits(period: InsightPeriod, periodStart: string): Observable<InsightHabitModel[]> {
     return this._http
       .get<GetInsightHabitsResponseModel>(`${this.insightsUrl}/${periodStart}/habits`, {

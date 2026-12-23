@@ -32,15 +32,23 @@ public static class InsightFactsBuilder
         }
 
         var facts = active
-            .Select(h => new HabitFact(
-                h.Id,
-                h.Name,
-                Planned(h, range),
-                Done(h, currentById),
-                Done(h, previousById),
-                BestDay(currentById.GetValueOrDefault(h.Id)),
-                LoggedDays(currentById.GetValueOrDefault(h.Id))
-            ))
+            .Select(h =>
+            {
+                var stats = currentById.GetValueOrDefault(h.Id);
+                return new HabitFact(
+                    h.Id,
+                    h.Name,
+                    Planned(h, range),
+                    Done(h, currentById),
+                    Done(h, previousById),
+                    BestDay(stats),
+                    LoggedDays(stats),
+                    HabitCompletion.DailyTarget(h),
+                    h.TargetUnit,
+                    stats?.TotalValue ?? 0,
+                    stats?.DayTotals.DefaultIfEmpty().Max() ?? 0
+                );
+            })
             .OrderByDescending(f => f.Planned - f.Done) // most missed first
             .ToList();
 

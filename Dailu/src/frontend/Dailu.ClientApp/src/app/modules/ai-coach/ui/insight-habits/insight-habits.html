@@ -1,31 +1,30 @@
 @switch ($state()) {
   @case ('loading') {
-    <p-skeleton />
-    <p-skeleton />
-    <p-skeleton />
+    <p-skeleton height="8rem" borderRadius="14px" />
+    <p-skeleton height="8rem" borderRadius="14px" />
   }
   @case ('failed') {
-    <p class="note" role="alert">Couldn’t load the habits of this week.</p>
+    <p class="note dl-body-sm" role="alert">Couldn’t load the habits of this week.</p>
     <p-button label="Try again" severity="secondary" [outlined]="true" size="small" (onClick)="load()" />
   }
   @case ('ready') {
-    <ul class="habits">
-      @for (row of $rows(); track row.id) {
-        <li class="habit">
+    @for (row of $rows(); track row.habitId) {
+      <article class="item">
+        <div class="head">
+          <span class="icon"><i class="pi pi-sparkles" aria-hidden="true"></i></span>
+          <h3 class="dl-label">{{ row.name }}</h3>
+        </div>
+        <p class="note dl-body-sm">{{ row.text }}</p>
+        <p class="evidence dl-mono-sm">Based on 2 weeks of entries</p>
+        <div class="actions">
           @if (row.canOpen) {
-            <a class="name" routerLink="/app/habits" [queryParams]="{ habit: row.id }">{{ row.name }}</a>
-          } @else {
-            <span class="name">{{ row.name }}</span>
+            <p-button label="Open habit" severity="secondary" size="small" [dt]="openHabitTokens"
+                      [ariaLabel]="'Open habit ' + row.name" (onClick)="openHabit(row.habitId)" />
           }
-          <span class="result">{{ row.result }}</span>
-          <span class="change">{{ row.change }}</span>
-          <span class="days" role="img" [attr.aria-label]="row.daysLabel">
-            @for (day of row.days; track day.name) {
-              <span class="day" [class.is-logged]="day.isLogged" [title]="day.name">{{ day.name.charAt(0) }}</span>
-            }
-          </span>
-        </li>
-      }
-    </ul>
+          <p-button label="Ask coach" size="small" [disabled]="$isCoachBusy()"
+                    [ariaLabel]="'Ask coach about ' + row.name" (onClick)="askCoach(row)" />
+        </div>
+      </article>
+    }
   }
 }

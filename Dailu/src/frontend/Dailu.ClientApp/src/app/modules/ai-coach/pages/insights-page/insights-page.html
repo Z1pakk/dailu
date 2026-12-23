@@ -1,76 +1,107 @@
 <app-page-header heading="Insights">
-  <span subtitle>One look back and one tip for every finished week</span>
+  <span subtitle>What your coach noticed · updated weekly</span>
 </app-page-header>
 
-<div class="latest" aria-live="polite">
-  @switch ($latestState()) {
-    @case ('pending') {
-      <section class="insight-card">
-        <p class="note">Writing your insight about last week…</p>
-        <p-skeleton width="60%" height="1.5rem" />
-        <p-skeleton />
-      </section>
-    }
-    @case ('empty') {
-      <p class="insight-card note">Nothing was logged last week, so there is no insight for it.</p>
-    }
-    @case ('failed') {
-      <p class="insight-card note">Couldn’t write last week’s insight. Try again later.</p>
-    }
-  }
-</div>
-
-@for (card of $cards(); track card.periodStart) {
-  <article class="insight-card" [class.is-latest]="$first">
-    <div class="summary">
-      <p class="dl-eyebrow week">{{ card.week }}</p>
-      <h2>
-        @if (card.hasHabits) {
-          <button
-            type="button"
-            class="toggle"
-            [attr.aria-expanded]="$openWeek() === card.periodStart"
-            (click)="toggle(card.periodStart)"
-          >
-            {{ card.title }}
-            <i class="pi pi-chevron-down" aria-hidden="true"></i>
-          </button>
-        } @else {
-          {{ card.title }}
+<div class="layout">
+  <div class="feed">
+    <section class="card" aria-live="polite">
+      <p class="eyebrow dl-eyebrow">
+        <i class="pi pi-sparkles" aria-hidden="true"></i>
+        Weekly review
+        @if ($review(); as review) {
+          · Week {{ review.week }}
         }
-      </h2>
-      <p class="body">{{ card.body }}</p>
-    </div>
-    @if (card.habitName) {
-      <a class="habit-link" routerLink="/app/habits" [queryParams]="{ habit: card.habitId }">
-        Open “{{ card.habitName }}”
-      </a>
-    }
-    @if (card.hasHabits && $openWeek() === card.periodStart) {
-      <app-insight-habits [period]="card.period" [periodStart]="card.periodStart" />
-    }
-  </article>
-} @empty {
-  @if (!$isLoading() && !$hasFailed() && $latestState() === 'empty') {
-    <p class="note">Your insights will show up here, one for each week you log habits.</p>
-  }
-}
+      </p>
 
-@if ($isLoading()) {
-  <div class="insight-card" aria-hidden="true">
-    <p-skeleton width="30%" />
-    <p-skeleton width="60%" height="1.5rem" />
-    <p-skeleton />
+      @switch ($latestState()) {
+        @case ('ready') {
+          <h2 class="title dl-h3">{{ $review()?.title }}</h2>
+          <p class="body dl-body">{{ $review()?.body }}</p>
+        }
+        @case ('empty') {
+          <p class="body dl-body">Nothing was logged last week. Log your habits this week to get your next review.</p>
+        }
+        @case ('failed') {
+          <p class="body dl-body">Couldn’t write last week’s review. Try again later.</p>
+        }
+        @default {
+          <p-skeleton width="60%" height="1.5rem" />
+          <p-skeleton />
+          @if ($latestState() === 'pending') {
+            <p class="body dl-body-sm">Writing your insight about last week…</p>
+          }
+        }
+      }
+    </section>
+
+    @if ($review(); as review) {
+      @if (review.hasHabits) {
+        <h2 class="feed-title dl-h3">Tips for this week</h2>
+        <app-insight-habits [period]="review.period" [periodStart]="review.periodStart" />
+      }
+    }
+
+    @if ($earlier().length > 0) {
+      <h2 class="feed-title dl-h3">Earlier weeks</h2>
+    }
+
+    @for (card of $earlier(); track card.periodStart) {
+      <article class="card">
+        <div class="summary">
+          <p class="eyebrow dl-eyebrow">Week {{ card.week }} · {{ card.dates }}</p>
+          <h3 class="title dl-h3">
+            @if (card.hasHabits) {
+              <button
+                type="button"
+                class="toggle"
+                [attr.aria-expanded]="$openWeek() === card.periodStart"
+                (click)="toggle(card.periodStart)"
+              >
+                {{ card.title }}
+                <i class="pi pi-chevron-down" aria-hidden="true"></i>
+              </button>
+            } @else {
+              {{ card.title }}
+            }
+          </h3>
+          <p class="body dl-body-sm">{{ card.body }}</p>
+        </div>
+        @if (card.hasHabits && $openWeek() === card.periodStart) {
+          <app-insight-habits [period]="card.period" [periodStart]="card.periodStart" />
+        }
+      </article>
+    }
+
+    @if ($hasFailed()) {
+      <div class="more">
+        <p class="body dl-body-sm" role="alert">Couldn’t load your earlier insights.</p>
+        <p-button label="Try again" severity="secondary" [outlined]="true" (onClick)="loadMore()" />
+      </div>
+    } @else if ($hasMore()) {
+      <div class="more">
+        <p-button
+          label="Show earlier weeks"
+          severity="secondary"
+          [outlined]="true"
+          [loading]="$isLoading()"
+          (onClick)="loadMore()"
+        />
+      </div>
+    }
   </div>
-} @else if ($hasFailed()) {
-  <div class="more">
-    <p class="note" role="alert">Couldn’t load your insights.</p>
-    <p-button label="Try again" severity="secondary" [outlined]="true" (onClick)="loadMore()" />
-  </div>
-} @else if ($hasMore()) {
-  <div class="more">
-    <p-button label="Show earlier weeks" severity="secondary" [outlined]="true" (onClick)="loadMore()" />
-  </div>
-}
+
+  <aside class="aside">
+    <section class="card">
+      <p class="eyebrow dl-eyebrow">
+        <i class="pi pi-sparkles" aria-hidden="true"></i>
+        Ask the coach
+      </p>
+      <app-prompt-chips class="prompts" [prompts]="prompts" [disabled]="$isCoachBusy()" (picked)="ask($event)" />
+    </section>
+    <p class="body dl-body-sm">
+      The coach only reads your data. It never changes a habit — tips link you to the habit so you decide.
+    </p>
+  </aside>
+</div>
 
 <app-coach-button />

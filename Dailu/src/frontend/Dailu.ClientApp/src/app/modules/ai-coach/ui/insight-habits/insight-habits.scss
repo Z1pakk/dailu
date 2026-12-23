@@ -1,87 +1,69 @@
+// Insight item (Figma `117:5839`): 14 radius, 16 padding, 10 gap.
 @use 'dailu' as dl;
 
 :host {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: dl.space(12);
-  padding-top: dl.space(12);
-  border-top: 1px solid var(--p-content-border-color);
+  gap: dl.space(16);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: dl.space(16);
+  border: 1px solid var(--dl-border-subtle);
+  border-radius: dl.radius(lg);
+  background: var(--p-content-background);
+
+  @include dl.motion {
+    transition:
+      background-color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+
+  &:hover {
+    border-color: var(--dl-primary-border);
+    background: var(--dl-bg-subtle);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  h3 {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--p-text-color);
+  }
+}
+
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: dl.radius(full);
+  background: var(--p-highlight-background);
+  color: var(--p-primary-color);
 }
 
 .note {
   margin: 0;
   color: var(--p-text-muted-color);
-  font-size: 14px;
 }
 
-.habits {
+.evidence {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  color: var(--p-primary-color);
 }
 
-.habit {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: dl.space(4) dl.space(16);
-  align-items: center;
-  padding: dl.space(12) 0;
-
-  & + & {
-    border-top: 1px solid var(--p-content-border-color);
-  }
-
-  @include dl.down(md) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.name {
-  overflow-wrap: anywhere;
-  color: var(--p-text-color);
-  font-weight: 500;
-}
-
-a.name {
-  justify-self: start;
-  text-underline-offset: 3px;
-
-  &:hover,
-  &:focus-visible {
-    color: var(--p-primary-color);
-    text-decoration: underline;
-  }
-}
-
-.result {
-  color: var(--p-text-color);
-  font-size: 14px;
-}
-
-.change {
-  color: var(--p-text-muted-color);
-  font-size: 14px;
-}
-
-.days {
+.actions {
   display: flex;
-  gap: dl.space(4);
-}
-
-.day {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 50%;
-  color: var(--p-text-muted-color);
-  font-size: 11px;
-
-  &.is-logged {
-    border-color: var(--p-primary-color);
-    background: var(--p-primary-color);
-    color: var(--p-primary-contrast-color);
-  }
+  flex-wrap: wrap;
+  gap: dl.space(8);
 }

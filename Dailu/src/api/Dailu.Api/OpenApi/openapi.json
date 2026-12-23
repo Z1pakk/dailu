@@ -1663,7 +1663,7 @@
           "habits": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/HabitFact"
+              "$ref": "#/components/schemas/InsightHabitResponseModel"
             }
           }
         }
@@ -2153,66 +2153,6 @@
       "HabitEntrySource": {
         "type": "integer"
       },
-      "HabitFact": {
-        "required": [
-          "habitId",
-          "name",
-          "planned",
-          "done",
-          "doneBefore",
-          "bestDay",
-          "loggedDays"
-        ],
-        "type": "object",
-        "properties": {
-          "habitId": {
-            "$ref": "#/components/schemas/Id"
-          },
-          "name": {
-            "type": "string"
-          },
-          "planned": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "done": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "doneBefore": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "bestDay": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/DayOfWeek"
-              }
-            ]
-          },
-          "loggedDays": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DayOfWeek"
-            }
-          }
-        }
-      },
       "HabitResponseModel": {
         "required": [
           "id",
@@ -2322,6 +2262,25 @@
       "IdOfHabitEntryModel": { },
       "IdOfHabitResponseModel": { },
       "IdOfTagModel": { },
+      "InsightHabitResponseModel": {
+        "required": [
+          "habitId",
+          "name",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "habitId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "InsightPeriod": {
         "type": "integer"
       },

@@ -1,4 +1,5 @@
 using AiCoach.Domain.Aggregates;
+using AiCoach.Domain.Entities;
 using AiCoach.Domain.Enums;
 using AiCoach.Domain.ValueObjects;
 using Dailu.Events.IntegrationEvents;
@@ -10,6 +11,8 @@ public class InsightAggregateTests
 {
     private static readonly DateOnly Monday = new(2026, 12, 14);
     private static readonly DateTime Now = new(2026, 12, 22, 10, 0, 0, DateTimeKind.Utc);
+
+    private static readonly Dictionary<Id, string> NoTexts = [];
 
     private static InsightAggregate Pending() =>
         InsightAggregate.Request(Guid.NewGuid(), InsightPeriod.Weekly, Monday, Now).Value!;
@@ -53,7 +56,7 @@ public class InsightAggregateTests
     {
         var insight = Pending();
 
-        var result = insight.Complete("  Title ", new string('a', 700), null, [], Now);
+        var result = insight.Complete("  Title ", new string('a', 700), null, [], NoTexts, Now);
 
         var entity = insight.ToEntity();
         Assert.True(result.IsSuccess);
@@ -66,9 +69,28 @@ public class InsightAggregateTests
     public void Complete_Should_GiveHabitRowsOnce()
     {
         var insight = Pending();
-        var habit = new HabitFact(Id.NewId(), "Read", 7, 4, 6, null, [DayOfWeek.Monday]);
+        var habit = new HabitFact(
+            Id.NewId(),
+            "Read",
+            7,
+            4,
+            6,
+            null,
+            [DayOfWeek.Monday],
+            0,
+            "",
+            4,
+            1
+        );
 
-        insight.Complete("Title", "Body", null, [habit], Now);
+        insight.Complete(
+            "Title",
+            "Body",
+            null,
+            [habit],
+            new Dictionary<Id, string> { [habit.HabitId] = " " + new string('a', 500) },
+            Now
+        );
 
         var row = Assert.Single(insight.ConsumeNewHabits());
         Assert.Equal(insight.ToEntity().Id, row.InsightId);
@@ -77,6 +99,7 @@ public class InsightAggregateTests
             (row.HabitId, row.Name, row.Planned, row.Done, row.DoneBefore)
         );
         Assert.Equal([DayOfWeek.Monday], row.LoggedDays);
+        Assert.Equal(InsightHabitEntity.TextMaxLength, row.Text!.Length);
         Assert.Empty(insight.ConsumeNewHabits());
     }
 
@@ -84,9 +107,9 @@ public class InsightAggregateTests
     public void Complete_When_AlreadyReady_Should_Fail()
     {
         var insight = Pending();
-        insight.Complete("First", "Body", null, [], Now);
+        insight.Complete("First", "Body", null, [], NoTexts, Now);
 
-        var result = insight.Complete("Second", "Body", null, [], Now);
+        var result = insight.Complete("Second", "Body", null, [], NoTexts, Now);
 
         Assert.True(result.IsFailure);
         Assert.Equal("First", insight.ToEntity().Title);

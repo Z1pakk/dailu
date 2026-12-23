@@ -20,6 +20,7 @@ internal sealed class InsightHabitEntityConfiguration
 
         // no max length: the habit module decides how long a name can be
         builder.Property(h => h.Name).HasColumnType("text");
+        builder.Property(h => h.Text).HasMaxLength(InsightHabitEntity.TextMaxLength);
 
         // one row per habit; also serves the FK
         builder.HasIndex(h => new { h.InsightId, h.HabitId }).IsUnique();

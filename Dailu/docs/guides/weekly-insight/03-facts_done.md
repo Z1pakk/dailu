@@ -30,7 +30,11 @@ public sealed record HabitFact(
     int Done,           // completed days last week
     int DoneBefore, // same, the week before
     DayOfWeek? BestDay, // weekday with the most entries; null when none or a tie
-    IReadOnlyList<DayOfWeek> LoggedDays // for the details on the Insights page
+    IReadOnlyList<DayOfWeek> LoggedDays, // weekdays with an entry, also below the target
+    int Target,         // what a day must add up to; 0 = any entry is enough
+    string Unit,
+    long Total,         // sum of the values
+    long HighestDay     // the highest sum of one day
 );
 
 public sealed record InsightFacts(InsightPeriodRange Range, IReadOnlyList<HabitFact> Habits);

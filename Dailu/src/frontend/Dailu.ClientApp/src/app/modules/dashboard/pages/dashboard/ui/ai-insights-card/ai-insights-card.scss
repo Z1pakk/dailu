@@ -11,13 +11,17 @@
   gap: dl.space(8);
   margin: 0;
   color: var(--p-primary-color);
+
+  .pi {
+    font-size: 18px;
+  }
 }
 
 .ai-content {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: dl.space(12);
+  gap: 18px; // Figma card rhythm; not on the spacing scale
 }
 
 .ai-title {
@@ -57,7 +61,7 @@
 
 .ai-body {
   margin: 0;
-  color: var(--p-text-muted-color);
+  color: var(--p-text-color);
 }
 
 .ai-actions {
