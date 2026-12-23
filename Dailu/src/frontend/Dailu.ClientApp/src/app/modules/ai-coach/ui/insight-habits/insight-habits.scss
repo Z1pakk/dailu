@@ -1,0 +1,87 @@
+@use 'dailu' as dl;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: dl.space(12);
+  padding-top: dl.space(12);
+  border-top: 1px solid var(--p-content-border-color);
+}
+
+.note {
+  margin: 0;
+  color: var(--p-text-muted-color);
+  font-size: 14px;
+}
+
+.habits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: dl.space(4) dl.space(16);
+  align-items: center;
+  padding: dl.space(12) 0;
+
+  & + & {
+    border-top: 1px solid var(--p-content-border-color);
+  }
+
+  @include dl.down(md) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.name {
+  overflow-wrap: anywhere;
+  color: var(--p-text-color);
+  font-weight: 500;
+}
+
+a.name {
+  justify-self: start;
+  text-underline-offset: 3px;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--p-primary-color);
+    text-decoration: underline;
+  }
+}
+
+.result {
+  color: var(--p-text-color);
+  font-size: 14px;
+}
+
+.change {
+  color: var(--p-text-muted-color);
+  font-size: 14px;
+}
+
+.days {
+  display: flex;
+  gap: dl.space(4);
+}
+
+.day {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 50%;
+  color: var(--p-text-muted-color);
+  font-size: 11px;
+
+  &.is-logged {
+    border-color: var(--p-primary-color);
+    background: var(--p-primary-color);
+    color: var(--p-primary-contrast-color);
+  }
+}

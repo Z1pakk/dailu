@@ -1,5 +1,6 @@
 using AiCoach.Application.Coach;
 using AiCoach.Application.IntegratedServices;
+using AiCoach.Domain.ValueObjects;
 using StrictId;
 
 namespace AiCoach.Application.Insights;
@@ -10,8 +11,6 @@ namespace AiCoach.Application.Insights;
 /// </summary>
 public static class InsightFactsBuilder
 {
-    public const int MaxHabits = 8; // keeps the prompt small
-
     /// <summary>No habits in the result = nothing was logged in that period.</summary>
     public static InsightFacts Build(
         InsightPeriodRange range,
@@ -39,10 +38,10 @@ public static class InsightFactsBuilder
                 Planned(h, range),
                 Done(h, currentById),
                 Done(h, previousById),
-                BestDay(currentById.GetValueOrDefault(h.Id))
+                BestDay(currentById.GetValueOrDefault(h.Id)),
+                LoggedDays(currentById.GetValueOrDefault(h.Id))
             ))
             .OrderByDescending(f => f.Planned - f.Done) // most missed first
-            .Take(MaxHabits)
             .ToList();
 
         return new InsightFacts(range, facts);
@@ -77,6 +76,16 @@ public static class InsightFactsBuilder
         }
 
         return HabitCompletion.CountCompletedDays(stats, habit);
+    }
+
+    private static IReadOnlyList<DayOfWeek> LoggedDays(CoachEntryStats? stats)
+    {
+        if (stats is null)
+        {
+            return [];
+        }
+
+        return stats.EntriesByWeekday.Where(d => d.Value > 0).Select(d => d.Key).ToList();
     }
 
     // a tie is no best day: the model would build its tip on a coincidence

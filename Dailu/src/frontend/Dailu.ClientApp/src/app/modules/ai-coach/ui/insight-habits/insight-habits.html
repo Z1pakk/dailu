@@ -1,0 +1,31 @@
+@switch ($state()) {
+  @case ('loading') {
+    <p-skeleton />
+    <p-skeleton />
+    <p-skeleton />
+  }
+  @case ('failed') {
+    <p class="note" role="alert">Couldn’t load the habits of this week.</p>
+    <p-button label="Try again" severity="secondary" [outlined]="true" size="small" (onClick)="load()" />
+  }
+  @case ('ready') {
+    <ul class="habits">
+      @for (row of $rows(); track row.id) {
+        <li class="habit">
+          @if (row.canOpen) {
+            <a class="name" routerLink="/app/habits" [queryParams]="{ habit: row.id }">{{ row.name }}</a>
+          } @else {
+            <span class="name">{{ row.name }}</span>
+          }
+          <span class="result">{{ row.result }}</span>
+          <span class="change">{{ row.change }}</span>
+          <span class="days" role="img" [attr.aria-label]="row.daysLabel">
+            @for (day of row.days; track day.name) {
+              <span class="day" [class.is-logged]="day.isLogged" [title]="day.name">{{ day.name.charAt(0) }}</span>
+            }
+          </span>
+        </li>
+      }
+    </ul>
+  }
+}

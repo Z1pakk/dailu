@@ -159,4 +159,25 @@ public class InsightFactsBuilderTests
 
         Assert.Equal(["Missed", "Good"], facts.Habits.Select(h => h.Name));
     }
+
+    [Fact]
+    public void Build_Should_KeepEveryHabit()
+    {
+        var habits = Enumerable.Range(1, 30).Select(i => Habit($"Habit {i}")).ToList();
+
+        var facts = InsightFactsBuilder.Build(Week, habits, [Stats(habits[0], 1)], []);
+
+        Assert.Equal(30, facts.Habits.Count);
+        Assert.Equal((30, 210), (facts.Totals().Habits, facts.Totals().Planned));
+    }
+
+    [Fact]
+    public void Build_Should_ListLoggedDays()
+    {
+        var habit = Habit();
+
+        var facts = InsightFactsBuilder.Build(Week, [habit], [Stats(habit, 1, 1)], []);
+
+        Assert.Equal([DayOfWeek.Monday, DayOfWeek.Tuesday], Assert.Single(facts.Habits).LoggedDays);
+    }
 }

@@ -17,6 +17,14 @@ These came up while planning and were left out on purpose. None of them blocks p
 - `/app/insights` (`insights-page`): last week's state on top, then the list, with "Show earlier
   weeks". The nav item and the card's "All insights →" button lead there.
 
+## ✓ Details of every habit (done)
+
+- Table `insight_habits` (`InsightHabitEntity`), FK to `insights`: a copy of each `HabitFact`, saved
+  with the text. No FK to habits, because they belong to another module.
+- `GET /ai-coach/insights/{periodStart}/habits?period=`: loaded when a card on the Insights page
+  is opened. The dashboard card links to `/app/insights?week=<periodStart>`.
+- Insights written before this have no rows: `hasHabits` is false, and the card doesn't open.
+
 ## ✓ Monday run (done)
 
 `AiCoach.Infrastructure/Workers/WeeklyInsightWorker.cs`, a `BackgroundService` that checks every hour:

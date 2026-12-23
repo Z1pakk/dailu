@@ -12,4 +12,6 @@ export interface InsightModel {
   body: string | null;
   /** The habit the tip is about; null when it's general. */
   habitId: string | null;
+  /** The numbers of each habit were saved with it (`GET …/{periodStart}/habits`). */
+  hasHabits: boolean;
 }

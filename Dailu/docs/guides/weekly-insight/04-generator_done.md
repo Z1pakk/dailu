@@ -10,10 +10,11 @@ or a failure. One `IChatClient` call, no tools, no history.
 `AiCoach.Application/Insights/InsightPrompt.cs`, a `const string` like `CoachPrompt`.
 What it must say:
 
-- you write **one** weekly insight about the user's habits, from the facts given;
+- you write **one** insight about the user's whole week, across **all** habits, from the facts
+  given;
 - use **only** these numbers, never invent any;
-- title: one sentence, at most 80 characters;
-- body: 1–2 sentences, at most 300 characters, with **one** concrete tip (move a time, pick a
+- title: one sentence, at most 80 characters, about the week, not one habit;
+- body: 2–3 sentences, at most 400 characters: the week overall, then **one** concrete tip (move a time, pick a
   day, lower a target);
 - `habitId`: the id of the habit the tip is about, or null;
 - write counts like "4 of 7 days", never percentages (the model gets them wrong);
@@ -29,6 +30,7 @@ JSON:
 
 ```
 Week: 2026-12-14 to 2026-12-20
+All habits: 2 with a plan, done 7 of 10 planned days, 1 fully done, 1 better and 1 worse than the week before
 - id=… "Read": planned 7, done 4 (week before 6), best day Tuesday
 - id=… "Run": planned 3, done 3 (week before 2), best day Saturday
 ```

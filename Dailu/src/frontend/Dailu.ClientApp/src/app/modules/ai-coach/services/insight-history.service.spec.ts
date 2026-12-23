@@ -8,7 +8,7 @@ import { InsightModel } from '@ai-coach/models/insight.model';
 import { InsightHistoryService } from './insight-history.service';
 
 function insight(periodStart: string): InsightModel {
-  return { period: insightPeriods.weekly, periodStart, status: insightStatuses.ready, title: 'Title', body: 'Body', habitId: null };
+  return { period: insightPeriods.weekly, periodStart, status: insightStatuses.ready, title: 'Title', body: 'Body', habitId: null, hasHabits: true };
 }
 
 describe('InsightHistoryService', () => {

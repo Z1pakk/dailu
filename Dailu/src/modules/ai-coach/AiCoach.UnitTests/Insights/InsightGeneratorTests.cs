@@ -1,5 +1,6 @@
 using AiCoach.Application.Insights;
 using AiCoach.Domain.Enums;
+using AiCoach.Domain.ValueObjects;
 using Microsoft.Extensions.AI;
 using StrictId;
 
@@ -11,7 +12,7 @@ public class InsightGeneratorTests
 
     private static readonly InsightFacts Facts = new(
         InsightPeriodRange.From(InsightPeriod.Weekly, new DateOnly(2026, 12, 14)),
-        [new HabitFact(HabitId, "Read", 7, 4, 6, DayOfWeek.Tuesday)]
+        [new HabitFact(HabitId, "Read", 7, 4, 6, DayOfWeek.Tuesday, [])]
     );
 
     private static string Json(string title, string habitId) =>

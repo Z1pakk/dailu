@@ -263,6 +263,91 @@ namespace AiCoach.Infrastructure.Database.Migrations
                     b.ToTable("insights", "ai_coach");
                 });
 
+            modelBuilder.Entity("AiCoach.Domain.Entities.InsightHabitEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("BestDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("best_day");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("Done")
+                        .HasColumnType("integer")
+                        .HasColumnName("done");
+
+                    b.Property<int>("DoneBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("done_before");
+
+                    b.Property<Guid>("HabitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("habit_id");
+
+                    b.Property<Guid>("InsightId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insight_id");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deleted");
+
+                    b.Property<DateTime?>("LastModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at_utc");
+
+                    b.Property<Guid?>("LastModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_modified_by_user_id");
+
+                    b.PrimitiveCollection<int[]>("LoggedDays")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("logged_days");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Planned")
+                        .HasColumnType("integer")
+                        .HasColumnName("planned");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_insight_habits");
+
+                    b.HasIndex("CreatedAtUtc")
+                        .HasDatabaseName("ix_insight_habits_created_at_utc");
+
+                    b.HasIndex("IsDeleted")
+                        .HasDatabaseName("ix_insight_habits_is_deleted")
+                        .HasFilter("\"is_deleted\" = false");
+
+                    b.HasIndex("InsightId", "HabitId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_insight_habits_insight_id_habit_id");
+
+                    b.ToTable("insight_habits", "ai_coach");
+                });
+
             modelBuilder.Entity("AiCoach.Domain.Entities.ConversationMessageEntity", b =>
                 {
                     b.HasOne("AiCoach.Domain.Entities.ConversationEntity", null)
@@ -273,9 +358,24 @@ namespace AiCoach.Infrastructure.Database.Migrations
                         .HasConstraintName("fk_conversation_messages_conversations_conversation_id");
                 });
 
+            modelBuilder.Entity("AiCoach.Domain.Entities.InsightHabitEntity", b =>
+                {
+                    b.HasOne("AiCoach.Domain.Entities.InsightEntity", null)
+                        .WithMany("Habits")
+                        .HasForeignKey("InsightId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_insight_habits_insights_insight_id");
+                });
+
             modelBuilder.Entity("AiCoach.Domain.Entities.ConversationEntity", b =>
                 {
                     b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("AiCoach.Domain.Entities.InsightEntity", b =>
+                {
+                    b.Navigation("Habits");
                 });
 #pragma warning restore 612, 618
         }

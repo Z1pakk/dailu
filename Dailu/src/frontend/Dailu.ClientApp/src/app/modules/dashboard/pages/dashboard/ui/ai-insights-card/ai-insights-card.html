@@ -6,7 +6,11 @@
 <div class="ai-content" aria-live="polite">
   @switch ($state()) {
     @case ('ready') {
-      <h2 class="ai-title">{{ $insight()?.title }}</h2>
+      <h2 class="ai-title">
+        <a class="ai-link" routerLink="/app/insights" [queryParams]="{ week: $insight()?.periodStart }">
+          {{ $insight()?.title }}
+        </a>
+      </h2>
       <p class="dl-body-sm ai-body">{{ $insight()?.body }}</p>
     }
     @case ('empty') {

@@ -25,7 +25,8 @@ public sealed record InsightResponseModel(
     InsightStatus Status,
     string? Title,
     string? Body,
-    Id? HabitId
+    Id? HabitId,
+    bool HasHabits // false for insights written before the numbers were saved
 );
 
 public sealed class GetLatestInsightQueryHandler(
@@ -67,7 +68,7 @@ public sealed class GetLatestInsightQueryHandler(
             var insight = InsightAggregate.Restore(row);
             if (!insight.RetryIfDue(now))
             {
-                return ToResponse(row);
+                return await ToResponseAsync(row, cancellationToken);
             }
 
             insight.ApplyTo(row);
@@ -89,22 +90,32 @@ public sealed class GetLatestInsightQueryHandler(
                 );
         }
 
-        return ToResponse(row);
+        return await ToResponseAsync(row, cancellationToken);
     }
 
     private static bool LostRace(DbUpdateException ex) =>
         ex is DbUpdateConcurrencyException
         || ex.InnerException is DbException { SqlState: UniqueViolation };
 
-    private static Result<InsightResponseModel> ToResponse(InsightEntity row) =>
-        Result<InsightResponseModel>.Success(
+    private async Task<Result<InsightResponseModel>> ToResponseAsync(
+        InsightEntity row,
+        CancellationToken ct
+    )
+    {
+        var hasHabits =
+            row.Status == InsightStatus.Ready
+            && await db.InsightHabits.AnyAsync(h => h.InsightId == row.Id, ct);
+
+        return Result<InsightResponseModel>.Success(
             new InsightResponseModel(
                 row.Period,
                 row.PeriodStart,
                 row.Status,
                 row.Title,
                 row.Body,
-                row.HabitId
+                row.HabitId,
+                hasHabits
             )
         );
+    }
 }

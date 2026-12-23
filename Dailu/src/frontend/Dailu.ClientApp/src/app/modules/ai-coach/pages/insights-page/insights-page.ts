@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { Button } from 'primeng/button';
 import { Skeleton } from 'primeng/skeleton';
@@ -10,11 +10,12 @@ import { insightPeriods } from '@ai-coach/enums/insight-period.enum';
 import { weekLabel } from '@ai-coach/lib/insight-week';
 import { InsightHistoryService } from '@ai-coach/services/insight-history.service';
 import { LatestInsightService } from '@ai-coach/services/latest-insight.service';
+import { InsightHabits } from '@ai-coach/ui/insight-habits/insight-habits';
 
 /** Every finished weekly insight, newest first. Habits are loaded by the layout. */
 @Component({
   selector: 'app-insights-page',
-  imports: [RouterLink, Button, Skeleton, PageHeader, CoachButton],
+  imports: [RouterLink, Button, Skeleton, PageHeader, CoachButton, InsightHabits],
   providers: [LatestInsightService, InsightHistoryService],
   templateUrl: './insights-page.html',
   styleUrl: './insights-page.scss',
@@ -25,6 +26,9 @@ export class InsightsPage {
   private readonly _history = inject(InsightHistoryService);
 
   private readonly _$habits = inject(Store).selectSignal(HabitStateSelectors.getSlices.habits);
+
+  /** The week whose habits are shown. `?week=` (dashboard card) opens one from the start. */
+  protected readonly $openWeek = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('week'));
 
   /** Last week's insight; opening this page also starts its writing. */
   protected readonly $latestState = this._latest.$state;
@@ -53,6 +57,10 @@ export class InsightsPage {
   constructor() {
     this._latest.load(insightPeriods.weekly);
     this._history.load(insightPeriods.weekly);
+  }
+
+  protected toggle(periodStart: string): void {
+    this.$openWeek.update((open) => (open === periodStart ? null : periodStart));
   }
 
   protected loadMore(): void {

@@ -17,6 +17,12 @@ internal sealed class InsightEntityConfiguration : BaseEntityTypedConfiguration<
         builder.Property(i => i.Body).HasMaxLength(InsightAggregate.BodyMaxLength);
         builder.Property(i => i.HabitId).HasConversion(new IdToGuidConverter());
 
+        builder
+            .HasMany(i => i.Habits)
+            .WithOne()
+            .HasForeignKey(h => h.InsightId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         // one insight per user per period: two tabs at once can't start two AI calls
         builder
             .HasIndex(i => new

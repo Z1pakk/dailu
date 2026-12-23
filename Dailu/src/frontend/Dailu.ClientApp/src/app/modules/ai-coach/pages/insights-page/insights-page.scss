@@ -44,6 +44,59 @@
   }
 }
 
+// The title's button covers the whole summary, so a click anywhere on it opens the habits.
+.summary {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: dl.space(12);
+}
+
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: dl.space(12);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid var(--p-primary-color);
+      outline-offset: 4px;
+    }
+  }
+
+  .pi {
+    margin-top: dl.space(4);
+    color: var(--p-text-muted-color);
+    transition: transform 0.2s;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  &[aria-expanded='true'] .pi {
+    transform: rotate(180deg);
+  }
+}
+
 .week {
   margin: 0;
   color: var(--p-primary-color);

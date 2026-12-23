@@ -6,7 +6,7 @@ table with one row per user per week. No AI yet.
 ```
 InsightAggregate
  ├─ Request(userId, period, periodStart, nowUtc) → Pending, raises InsightRequestedIntegrationEvent
- ├─ Complete(title, body, habitId, now)  → Ready
+ ├─ Complete(title, body, habitId, habits, now)  → Ready
  ├─ MarkNoData(now)                      → NoData
  ├─ Fail(now)                            → Failed, Attempts++
  └─ RetryIfDue(now)                      → Pending again (Failed or stuck, Attempts < 3), raises again
