@@ -965,6 +965,47 @@
         }
       }
     },
+    "/api/ai-coach/insights/{periodStart}/habits": {
+      "get": {
+        "tags": [
+          "AiCoach"
+        ],
+        "operationId": "GetInsightHabits",
+        "parameters": [
+          {
+            "name": "periodStart",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/InsightPeriod"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetInsightHabitsQueryResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -1613,6 +1654,20 @@
           }
         }
       },
+      "GetInsightHabitsQueryResponse": {
+        "required": [
+          "habits"
+        ],
+        "type": "object",
+        "properties": {
+          "habits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HabitFact"
+            }
+          }
+        }
+      },
       "GetInsightsResponse": {
         "required": [
           "insights",
@@ -2098,6 +2153,66 @@
       "HabitEntrySource": {
         "type": "integer"
       },
+      "HabitFact": {
+        "required": [
+          "habitId",
+          "name",
+          "planned",
+          "done",
+          "doneBefore",
+          "bestDay",
+          "loggedDays"
+        ],
+        "type": "object",
+        "properties": {
+          "habitId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "planned": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "done": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "doneBefore": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bestDay": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DayOfWeek"
+              }
+            ]
+          },
+          "loggedDays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayOfWeek"
+            }
+          }
+        }
+      },
       "HabitResponseModel": {
         "required": [
           "id",
@@ -2217,7 +2332,8 @@
           "status",
           "title",
           "body",
-          "habitId"
+          "habitId",
+          "hasHabits"
         ],
         "type": "object",
         "properties": {
@@ -2252,6 +2368,9 @@
                 "$ref": "#/components/schemas/Id"
               }
             ]
+          },
+          "hasHabits": {
+            "type": "boolean"
           }
         }
       },

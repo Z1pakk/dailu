@@ -1,6 +1,8 @@
 using AiCoach.Domain.Aggregates;
 using AiCoach.Domain.Enums;
+using AiCoach.Domain.ValueObjects;
 using Dailu.Events.IntegrationEvents;
+using StrictId;
 
 namespace AiCoach.UnitTests.Domain;
 
@@ -51,7 +53,7 @@ public class InsightAggregateTests
     {
         var insight = Pending();
 
-        var result = insight.Complete("  Title ", new string('a', 700), null, Now);
+        var result = insight.Complete("  Title ", new string('a', 700), null, [], Now);
 
         var entity = insight.ToEntity();
         Assert.True(result.IsSuccess);
@@ -61,12 +63,30 @@ public class InsightAggregateTests
     }
 
     [Fact]
+    public void Complete_Should_GiveHabitRowsOnce()
+    {
+        var insight = Pending();
+        var habit = new HabitFact(Id.NewId(), "Read", 7, 4, 6, null, [DayOfWeek.Monday]);
+
+        insight.Complete("Title", "Body", null, [habit], Now);
+
+        var row = Assert.Single(insight.ConsumeNewHabits());
+        Assert.Equal(insight.ToEntity().Id, row.InsightId);
+        Assert.Equal(
+            (habit.HabitId, "Read", 7, 4, 6),
+            (row.HabitId, row.Name, row.Planned, row.Done, row.DoneBefore)
+        );
+        Assert.Equal([DayOfWeek.Monday], row.LoggedDays);
+        Assert.Empty(insight.ConsumeNewHabits());
+    }
+
+    [Fact]
     public void Complete_When_AlreadyReady_Should_Fail()
     {
         var insight = Pending();
-        insight.Complete("First", "Body", null, Now);
+        insight.Complete("First", "Body", null, [], Now);
 
-        var result = insight.Complete("Second", "Body", null, Now);
+        var result = insight.Complete("Second", "Body", null, [], Now);
 
         Assert.True(result.IsFailure);
         Assert.Equal("First", insight.ToEntity().Title);

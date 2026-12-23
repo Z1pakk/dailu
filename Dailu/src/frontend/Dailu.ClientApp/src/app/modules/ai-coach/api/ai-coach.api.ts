@@ -8,9 +8,11 @@ import { CoachStreamEvent } from '@ai-coach/models/coach-stream-event.model';
 import { ConversationModel } from '@ai-coach/models/conversation.model';
 import { CreateConversationResponseModel } from '@ai-coach/models/responses/create-conversation.response';
 import { GetConversationsResponseModel } from '@ai-coach/models/responses/get-conversations.response';
+import { GetInsightHabitsResponseModel } from '@ai-coach/models/responses/get-insight-habits.response';
 import { GetInsightsResponseModel } from '@ai-coach/models/responses/get-insights.response';
 import { GetMessagesResponseModel } from '@ai-coach/models/responses/get-messages.response';
 import { InsightPeriod } from '@ai-coach/enums/insight-period.enum';
+import { InsightHabitModel } from '@ai-coach/models/insight-habit.model';
 import { InsightModel } from '@ai-coach/models/insight.model';
 
 export const MESSAGES_PAGE_SIZE = 50;
@@ -60,6 +62,16 @@ export class AiCoachApi {
       params,
       context: httpContext().showErrorNotification(false).build(),
     });
+  }
+
+  /** `GET /ai-coach/insights/{periodStart}/habits?period=` — every habit's numbers behind one insight. */
+  public getInsightHabits(period: InsightPeriod, periodStart: string): Observable<InsightHabitModel[]> {
+    return this._http
+      .get<GetInsightHabitsResponseModel>(`${this.insightsUrl}/${periodStart}/habits`, {
+        params: new HttpParams().set('period', period),
+        context: httpContext().showErrorNotification(false).build(),
+      })
+      .pipe(map((r) => r.habits));
   }
 
   /**

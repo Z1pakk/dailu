@@ -7,7 +7,7 @@ import { InsightModel } from '@ai-coach/models/insight.model';
 import { MAX_POLLS, POLL_INTERVAL_MS, LatestInsightService } from './latest-insight.service';
 
 function insight(status: InsightStatus): InsightModel {
-  return { period: insightPeriods.weekly, periodStart: '2026-12-14', status, title: null, body: null, habitId: null };
+  return { period: insightPeriods.weekly, periodStart: '2026-12-14', status, title: null, body: null, habitId: null, hasHabits: false };
 }
 
 describe('LatestInsightService', () => {

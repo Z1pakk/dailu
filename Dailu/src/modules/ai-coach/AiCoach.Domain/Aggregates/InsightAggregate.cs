@@ -1,5 +1,6 @@
 using AiCoach.Domain.Entities;
 using AiCoach.Domain.Enums;
+using AiCoach.Domain.ValueObjects;
 using Dailu.Events.IntegrationEvents;
 using SharedKernel.ResultPattern;
 using StrictId;
@@ -38,6 +39,9 @@ public sealed class InsightAggregate : Aggregate
     private string? Body { get; set; }
 
     private Id? HabitId { get; set; }
+
+    /// <summary>Not saved yet. Rows that are already in the database are not loaded here.</summary>
+    private List<InsightHabitEntity> NewHabits { get; set; } = [];
 
     private int Attempts { get; set; }
 
@@ -93,7 +97,13 @@ public sealed class InsightAggregate : Aggregate
             Version = entity.Version,
         };
 
-    public Result Complete(string title, string body, Id? habitId, DateTime nowUtc)
+    public Result Complete(
+        string title,
+        string body,
+        Id? habitId,
+        IReadOnlyList<HabitFact> habits,
+        DateTime nowUtc
+    )
     {
         if (Status != InsightStatus.Pending)
         {
@@ -111,6 +121,7 @@ public sealed class InsightAggregate : Aggregate
         Title = Cut(cleanTitle, TitleMaxLength);
         Body = Cut(cleanBody, BodyMaxLength);
         HabitId = habitId;
+        NewHabits = habits.Select(ToEntity).ToList();
         Finish(InsightStatus.Ready, nowUtc);
 
         return Result.Success();
@@ -195,6 +206,32 @@ public sealed class InsightAggregate : Aggregate
         entity.CompletedAtUtc = CompletedAtUtc;
         entity.AddDomainEvent(ConsumeDomainEvents());
     }
+
+    /// <summary>
+    /// The habit rows to add. Add them to their DbSet: they already have ids, so EF would take
+    /// rows it finds through the insight for existing ones.
+    /// </summary>
+    public IReadOnlyList<InsightHabitEntity> ConsumeNewHabits()
+    {
+        var habits = NewHabits;
+        NewHabits = [];
+
+        return habits;
+    }
+
+    private InsightHabitEntity ToEntity(HabitFact habit) =>
+        new()
+        {
+            Id = Id<InsightHabitEntity>.NewId(),
+            InsightId = Id.ToId(),
+            HabitId = habit.HabitId,
+            Name = habit.Name,
+            Planned = habit.Planned,
+            Done = habit.Done,
+            DoneBefore = habit.DoneBefore,
+            BestDay = habit.BestDay,
+            LoggedDays = habit.LoggedDays.ToList(),
+        };
 
     private void StartAttempt(DateTime nowUtc)
     {

@@ -15,4 +15,5 @@ public class InsightEntity : BaseEntity<Id<InsightEntity>>
     public int Attempts { get; set; } // failed attempts
     public DateTime RequestedAtUtc { get; set; } // when it last became Pending
     public DateTime? CompletedAtUtc { get; set; } // when it left Pending
+    public virtual ICollection<InsightHabitEntity> Habits { get; set; } = []; // the numbers behind the text; empty until Ready
 }

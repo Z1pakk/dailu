@@ -64,6 +64,7 @@ public sealed partial class InsightRequestedIntegrationEventHandler(
         }
 
         insight.ApplyTo(row);
+        db.InsightHabits.AddRange(insight.ConsumeNewHabits());
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -109,7 +110,7 @@ public sealed partial class InsightRequestedIntegrationEventHandler(
         }
 
         var value = generated.Value;
-        insight.Complete(value.Title, value.Body, value.HabitId, now);
+        insight.Complete(value.Title, value.Body, value.HabitId, facts.Habits, now);
     }
 
     [LoggerMessage(LogLevel.Information, "Insight {InsightId} is not pending; skipped")]

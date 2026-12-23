@@ -57,7 +57,8 @@ public sealed class GetInsightsQueryHandler(
                 i.Status,
                 i.Title,
                 i.Body,
-                i.HabitId
+                i.HabitId,
+                i.Habits.Any()
             ))
             .ToListAsync(cancellationToken);
 

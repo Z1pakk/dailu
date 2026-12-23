@@ -22,13 +22,32 @@
 
 @for (card of $cards(); track card.periodStart) {
   <article class="insight-card" [class.is-latest]="$first">
-    <p class="dl-eyebrow week">{{ card.week }}</p>
-    <h2>{{ card.title }}</h2>
-    <p class="body">{{ card.body }}</p>
+    <div class="summary">
+      <p class="dl-eyebrow week">{{ card.week }}</p>
+      <h2>
+        @if (card.hasHabits) {
+          <button
+            type="button"
+            class="toggle"
+            [attr.aria-expanded]="$openWeek() === card.periodStart"
+            (click)="toggle(card.periodStart)"
+          >
+            {{ card.title }}
+            <i class="pi pi-chevron-down" aria-hidden="true"></i>
+          </button>
+        } @else {
+          {{ card.title }}
+        }
+      </h2>
+      <p class="body">{{ card.body }}</p>
+    </div>
     @if (card.habitName) {
       <a class="habit-link" routerLink="/app/habits" [queryParams]="{ habit: card.habitId }">
         Open “{{ card.habitName }}”
       </a>
+    }
+    @if (card.hasHabits && $openWeek() === card.periodStart) {
+      <app-insight-habits [period]="card.period" [periodStart]="card.periodStart" />
     }
   </article>
 } @empty {

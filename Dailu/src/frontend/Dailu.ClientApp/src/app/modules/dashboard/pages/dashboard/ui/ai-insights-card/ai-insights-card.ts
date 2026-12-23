@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Button } from 'primeng/button';
 import { Skeleton } from 'primeng/skeleton';
 import { insightPeriods } from '@ai-coach/enums/insight-period.enum';
@@ -10,7 +10,7 @@ import { LatestInsightService } from '@ai-coach/services/latest-insight.service'
  */
 @Component({
   selector: 'app-ai-insights-card',
-  imports: [Button, Skeleton],
+  imports: [RouterLink, Button, Skeleton],
   providers: [LatestInsightService],
   templateUrl: './ai-insights-card.html',
   styleUrl: './ai-insights-card.scss',

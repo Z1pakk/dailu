@@ -19,5 +19,6 @@ public sealed class AiCoachGroup : IEndpointGroup
         group.MapDeleteConversation();
         group.MapGetLatestInsight();
         group.MapGetInsights();
+        group.MapGetInsightHabits();
     }
 }

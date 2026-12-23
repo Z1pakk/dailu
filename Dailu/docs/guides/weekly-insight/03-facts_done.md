@@ -29,11 +29,15 @@ public sealed record HabitFact(
     int Planned,        // how many times it was due last week
     int Done,           // completed days last week
     int DoneBefore, // same, the week before
-    DayOfWeek? BestDay  // weekday with the most entries; null when none or a tie
+    DayOfWeek? BestDay, // weekday with the most entries; null when none or a tie
+    IReadOnlyList<DayOfWeek> LoggedDays // for the details on the Insights page
 );
 
 public sealed record InsightFacts(InsightPeriodRange Range, IReadOnlyList<HabitFact> Habits);
 ```
+
+`HabitFact` lives in `AiCoach.Domain/ValueObjects`, because it is saved with the insight.
+`InsightFacts.Totals()` sums up all habits with a plan, so the model never has to.
 
 ## Step 3.3: the builder
 
@@ -65,8 +69,8 @@ Rules:
   (the model would build its tip on a coincidence).
 - **No habit has any entry last week → return an empty `Habits` list.** The handler turns that
   into `NoData`.
-- Order the habits by "most missed" first (`Planned - Done` descending). The prompt then sees
-  the most useful ones first, and you can cut to the top 8 to keep the prompt small.
+- Order the habits by "most missed" first (`Planned - Done` descending). Every habit
+  goes into the prompt, because the insight is about the whole week.
 
 ## Step 3.4: unit tests
 
