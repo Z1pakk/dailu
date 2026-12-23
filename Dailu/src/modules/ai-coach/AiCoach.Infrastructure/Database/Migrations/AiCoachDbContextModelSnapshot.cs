@@ -326,6 +326,11 @@ namespace AiCoach.Infrastructure.Database.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("planned");
 
+                    b.Property<string>("Text")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("text");
+
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid")

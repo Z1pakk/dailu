@@ -6,7 +6,7 @@ import { InsightHabitModel } from '@ai-coach/models/insight-habit.model';
 
 export type InsightHabitsState = 'loading' | 'ready' | 'failed';
 
-/** The habits behind one insight. Provided by the component that shows them. */
+/** What one insight says about each habit. Provided by the component that shows them. */
 @Injectable()
 export class InsightHabitsService {
   private readonly _api = inject(AiCoachApi);

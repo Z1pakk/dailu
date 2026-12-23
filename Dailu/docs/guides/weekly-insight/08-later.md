@@ -19,10 +19,10 @@ These came up while planning and were left out on purpose. None of them blocks p
 
 ## ✓ Details of every habit (done)
 
-- Table `insight_habits` (`InsightHabitEntity`), FK to `insights`: a copy of each `HabitFact`, saved
-  with the text. No FK to habits, because they belong to another module.
-- `GET /ai-coach/insights/{periodStart}/habits?period=`: loaded when a card on the Insights page
-  is opened. The dashboard card links to `/app/insights?week=<periodStart>`.
+- Table `insight_habits` (`InsightHabitEntity`), FK to `insights`: what the AI wrote
+  about each habit, and the main numbers behind it. No FK to habits, because they belong to another module.
+- `GET /ai-coach/insights/{periodStart}/habits?period=`: shown as "Tips for this week" under last
+  week's review on the Insights page (Figma `118:5446`), and when an earlier week is opened.
 - Insights written before this have no rows: `hasHabits` is false, and the card doesn't open.
 
 ## ✓ Monday run (done)

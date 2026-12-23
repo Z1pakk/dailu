@@ -1,11 +1,18 @@
+using System.Globalization;
 using System.Text.Json;
+using AiCoach.Domain.ValueObjects;
 using Microsoft.Extensions.AI;
 using SharedKernel.ResultPattern;
 using StrictId;
 
 namespace AiCoach.Application.Insights;
 
-public sealed record GeneratedInsight(string Title, string Body, Id? HabitId);
+public sealed record GeneratedInsight(
+    string Title,
+    string Body,
+    Id? HabitId, // the habit the tip is about
+    IReadOnlyDictionary<Id, string> HabitTexts // by habit id; a habit the model left out is missing
+);
 
 /// <summary>
 /// Facts in, checked insight out. Asks a second time when the answer is unusable: small models
@@ -70,29 +77,67 @@ public sealed class InsightGenerator(IChatClient chatClient)
         }
 
         return Result<GeneratedInsight>.Success(
-            new GeneratedInsight(json.Title, json.Body, FindHabitId(json.HabitId, facts))
+            new GeneratedInsight(
+                json.Title,
+                json.Body,
+                FindHabit(json.TipHabit, facts)?.HabitId,
+                HabitTexts(json.Habits, facts)
+            )
         );
     }
 
-    // models make ids up: keep only one that is in the facts
-    private static Id? FindHabitId(string? habitId, InsightFacts facts)
+    // a missing or broken item costs only its own text, never the whole insight
+    private static Dictionary<Id, string> HabitTexts(JsonElement? items, InsightFacts facts)
     {
-        foreach (var habit in facts.Habits)
+        var texts = new Dictionary<Id, string>();
+        if (items is not { ValueKind: JsonValueKind.Array } list)
+        {
+            return texts;
+        }
+
+        foreach (var item in list.EnumerateArray())
         {
             if (
-                string.Equals(
-                    habit.HabitId.ToString(),
-                    habitId?.Trim(),
-                    StringComparison.OrdinalIgnoreCase
-                )
+                item.ValueKind != JsonValueKind.Object
+                || !item.TryGetProperty("habit", out var number)
+                || !item.TryGetProperty("text", out var text)
+                || text.ValueKind != JsonValueKind.String
+                || string.IsNullOrWhiteSpace(text.GetString())
             )
             {
-                return habit.HabitId;
+                continue;
+            }
+
+            var habit = FindHabit(number, facts);
+            if (habit is not null)
+            {
+                texts.TryAdd(habit.HabitId, text.GetString()!);
             }
         }
 
-        return null;
+        return texts;
     }
 
-    private sealed record InsightJson(string? Title, string? Body, string? HabitId);
+    // the number from the prompt's list, as 2 or "2"; anything else is no habit
+    private static HabitFact? FindHabit(JsonElement? value, InsightFacts facts)
+    {
+        if (
+            value is not { ValueKind: JsonValueKind.Number or JsonValueKind.String } element
+            || !int.TryParse(element.ToString(), CultureInfo.InvariantCulture, out var number)
+            || number < 1
+            || number > facts.Habits.Count
+        )
+        {
+            return null;
+        }
+
+        return facts.Habits[number - 1];
+    }
+
+    private sealed record InsightJson(
+        string? Title,
+        string? Body,
+        JsonElement? TipHabit,
+        JsonElement? Habits
+    );
 }

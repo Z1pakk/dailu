@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Tooltip } from 'primeng/tooltip';
+import { PromptChips } from '@ai-coach/ui/prompt-chips/prompt-chips';
 
 /** Same limit as ConversationAggregate.MessageMaxLength. */
 export const MESSAGE_MAX_LENGTH = 2000;
@@ -15,7 +16,7 @@ const PROMPTS = ['How was last week?', 'Which habit slips most?', 'What holds me
 /** Composer (Figma `123:7179`): prompt chips, input, mic (phase 3), send / stop. */
 @Component({
   selector: 'app-chat-input',
-  imports: [Button, InputText, Tooltip],
+  imports: [Button, InputText, Tooltip, PromptChips],
   templateUrl: './chat-input.html',
   styleUrl: './chat-input.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

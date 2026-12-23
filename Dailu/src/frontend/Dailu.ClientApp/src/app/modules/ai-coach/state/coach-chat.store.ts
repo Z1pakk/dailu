@@ -114,6 +114,12 @@ export class CoachChatStore {
     });
   }
 
+  /** Asks in a new chat. Does nothing while another chat is being created. */
+  public askInNewChat(text: string): void {
+    this.open(null);
+    this.send(text);
+  }
+
   /** Sends a message. The first one in a new chat creates the conversation first. */
   public send(raw: string): void {
     const text = raw.trim();

@@ -31,7 +31,7 @@ Steps in `Handle`:
    phase 1 makes that the right user.
 4. **Build the facts** (`InsightFactsBuilder.Build`). Empty → `MarkNoData`, save, return.
 5. **Generate.**
-   - Success → `Complete(title, body, habitId, facts.Habits, now)`, and add
+   - Success → `Complete(title, body, habitId, facts.Habits, habitTexts, now)`, and add
      `ConsumeNewHabits()` to `db.InsightHabits`.
    - Failure result → `Fail(now)`.
    - Exception from the AI client → catch it, log with the `IAiErrorClassifier` kind, then

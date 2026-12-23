@@ -110,7 +110,14 @@ public sealed partial class InsightRequestedIntegrationEventHandler(
         }
 
         var value = generated.Value;
-        insight.Complete(value.Title, value.Body, value.HabitId, facts.Habits, now);
+        insight.Complete(
+            value.Title,
+            value.Body,
+            value.HabitId,
+            facts.Habits,
+            value.HabitTexts,
+            now
+        );
     }
 
     [LoggerMessage(LogLevel.Information, "Insight {InsightId} is not pending; skipped")]

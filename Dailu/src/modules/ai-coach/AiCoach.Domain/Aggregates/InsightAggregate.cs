@@ -102,6 +102,7 @@ public sealed class InsightAggregate : Aggregate
         string body,
         Id? habitId,
         IReadOnlyList<HabitFact> habits,
+        IReadOnlyDictionary<Id, string> habitTexts,
         DateTime nowUtc
     )
     {
@@ -121,7 +122,9 @@ public sealed class InsightAggregate : Aggregate
         Title = Cut(cleanTitle, TitleMaxLength);
         Body = Cut(cleanBody, BodyMaxLength);
         HabitId = habitId;
-        NewHabits = habits.Select(ToEntity).ToList();
+        NewHabits = habits
+            .Select(h => ToEntity(h, habitTexts.GetValueOrDefault(h.HabitId)))
+            .ToList();
         Finish(InsightStatus.Ready, nowUtc);
 
         return Result.Success();
@@ -219,8 +222,14 @@ public sealed class InsightAggregate : Aggregate
         return habits;
     }
 
-    private InsightHabitEntity ToEntity(HabitFact habit) =>
-        new()
+    private InsightHabitEntity ToEntity(HabitFact habit, string? text)
+    {
+        if (text is not null)
+        {
+            text = Cut(text.Trim(), InsightHabitEntity.TextMaxLength);
+        }
+
+        return new InsightHabitEntity
         {
             Id = Id<InsightHabitEntity>.NewId(),
             InsightId = Id.ToId(),
@@ -231,7 +240,9 @@ public sealed class InsightAggregate : Aggregate
             DoneBefore = habit.DoneBefore,
             BestDay = habit.BestDay,
             LoggedDays = habit.LoggedDays.ToList(),
+            Text = text,
         };
+    }
 
     private void StartAttempt(DateTime nowUtc)
     {

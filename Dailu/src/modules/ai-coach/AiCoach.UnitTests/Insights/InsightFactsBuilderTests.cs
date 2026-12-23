@@ -180,4 +180,16 @@ public class InsightFactsBuilderTests
 
         Assert.Equal([DayOfWeek.Monday, DayOfWeek.Tuesday], Assert.Single(facts.Habits).LoggedDays);
     }
+
+    [Fact]
+    public void Build_When_BelowTarget_Should_KeepWhatWasLogged()
+    {
+        var habit = Habit() with { Type = "Measurable", TargetValue = 10, TargetUnit = "km" };
+
+        var facts = InsightFactsBuilder.Build(Week, [habit], [Stats(habit, 4, 9)], []);
+
+        var fact = Assert.Single(facts.Habits);
+        Assert.Equal((0, 2), (fact.Done, fact.LoggedDays.Count));
+        Assert.Equal((10, "km", 13L, 9L), (fact.Target, fact.Unit, fact.Total, fact.HighestDay));
+    }
 }

@@ -8,6 +8,8 @@ namespace AiCoach.Domain.Entities;
 /// </summary>
 public class InsightHabitEntity : BaseEntity<Id<InsightHabitEntity>>
 {
+    public const int TextMaxLength = 400;
+
     public required Id<InsightEntity> InsightId { get; set; }
     public required Id HabitId { get; set; } // no FK: habits belong to another module
     public required string Name { get; set; }
@@ -16,4 +18,5 @@ public class InsightHabitEntity : BaseEntity<Id<InsightHabitEntity>>
     public int DoneBefore { get; set; }
     public DayOfWeek? BestDay { get; set; }
     public List<DayOfWeek> LoggedDays { get; set; } = [];
+    public string? Text { get; set; } // what the AI wrote about it; null when it left the habit out
 }

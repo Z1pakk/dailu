@@ -1,5 +1,4 @@
-// Weekly insights: a single column of cards, newest first. No Figma frame yet; card frame
-// follows Entries and Tags.
+// Insights (Figma `118:5446` desktop, `126:8490` mobile). "Earlier weeks" is not in Figma.
 @use 'dailu' as dl;
 
 :host {
@@ -12,36 +11,80 @@
   }
 }
 
-// Always in the page, so screen readers announce changes; takes no gap while empty.
-.latest:empty {
-  display: none;
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: dl.space(24);
+  align-items: start;
+
+  @include dl.down(xl) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.insight-card {
+.feed,
+.aside {
   display: flex;
   flex-direction: column;
-  gap: dl.space(12);
-  margin: 0;
-  padding: dl.space(20) dl.space(24);
-  border-radius: 20px; // Figma card radius
-  background: var(--p-content-background);
-
-  // Same tint as the dashboard's AI card.
-  &.is-latest {
-    background: var(--p-highlight-background);
-  }
-
-  h2 {
-    margin: 0;
-    color: var(--p-text-color);
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1.3;
-  }
+  gap: dl.space(24);
+  min-width: 0;
 
   @include dl.down(md) {
-    padding: dl.space(16) dl.space(20);
+    gap: dl.space(16);
   }
+}
+
+// Not on the mobile frame: the floating coach button is there instead.
+.aside {
+  @include dl.down(md) {
+    display: none;
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px; // Figma card rhythm; not on the spacing scale
+  padding: 22px dl.space(24) dl.space(24);
+  border-radius: dl.radius(xl);
+  background: var(--p-content-background);
+
+  @include dl.down(md) {
+    padding: 18px 18px dl.space(20);
+    border-radius: 20px;
+  }
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: dl.space(8);
+  margin: 0;
+  color: var(--p-primary-color);
+
+  .pi {
+    font-size: 18px;
+  }
+}
+
+.title,
+.feed-title {
+  margin: 0;
+  color: var(--p-text-color);
+}
+
+.body {
+  margin: 0;
+  color: var(--p-text-muted-color);
+
+  @include dl.down(md) {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}
+
+.prompts {
+  flex-wrap: wrap;
 }
 
 // The title's button covers the whole summary, so a click anywhere on it opens the habits.
@@ -94,38 +137,6 @@
 
   &[aria-expanded='true'] .pi {
     transform: rotate(180deg);
-  }
-}
-
-.week {
-  margin: 0;
-  color: var(--p-primary-color);
-}
-
-.body {
-  max-width: 70ch;
-  margin: 0;
-  color: var(--p-text-muted-color);
-  line-height: 1.5;
-}
-
-.note {
-  margin: 0;
-  color: var(--p-text-muted-color);
-  font-size: 14px;
-}
-
-.habit-link {
-  align-self: flex-start;
-  color: var(--p-primary-color);
-  font-size: 14px;
-  font-weight: 500;
-  text-underline-offset: 3px;
-
-  &:hover,
-  &:focus-visible {
-    color: var(--p-primary-hover-color);
-    text-decoration: underline;
   }
 }
 

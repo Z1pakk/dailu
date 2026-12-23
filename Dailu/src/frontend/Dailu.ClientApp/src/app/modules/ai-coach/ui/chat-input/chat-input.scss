@@ -15,46 +15,8 @@
 }
 
 .chips {
-  display: flex;
-  gap: dl.space(8);
   overflow-x: auto; // one scrollable row on narrow screens
   scrollbar-width: none;
-}
-
-// Prompt chip (Figma): pill, 8/12 padding, 6 gap, sparkles 14.
-.chip {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  padding: dl.space(8) dl.space(12);
-  border: 1px solid var(--p-content-border-color);
-  border-radius: dl.radius(full);
-  background: var(--p-content-background);
-  color: var(--p-text-color);
-  cursor: pointer;
-
-  .pi {
-    font-size: 14px;
-    color: var(--p-primary-color);
-  }
-
-  @include dl.motion {
-    transition:
-      background-color 150ms ease-out,
-      border-color 150ms ease-out;
-  }
-
-  &:hover:not(:disabled),
-  &:focus-visible {
-    border-color: var(--dl-primary-border);
-    background: var(--p-highlight-background);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
 }
 
 .row {

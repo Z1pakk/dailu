@@ -1,11 +1,4 @@
-<div class="chips" role="group" aria-label="Suggested questions">
-  @for (prompt of prompts; track prompt) {
-    <button type="button" class="chip dl-label" [disabled]="$busy()" (click)="sendPrompt(prompt)">
-      <i class="pi pi-sparkles" aria-hidden="true"></i>
-      {{ prompt }}
-    </button>
-  }
-</div>
+<app-prompt-chips class="chips" [prompts]="prompts" [disabled]="$busy()" (picked)="sendPrompt($event)" />
 
 <form class="row" (submit)="$event.preventDefault(); submit()">
   <input pInputText class="field" type="text" placeholder="Ask about your habits…" aria-label="Message the coach"

@@ -5,7 +5,7 @@ import { insightPeriods } from '@ai-coach/enums/insight-period.enum';
 import { InsightHabitModel } from '@ai-coach/models/insight-habit.model';
 import { InsightHabitsService } from './insight-habits.service';
 
-const habit: InsightHabitModel = { habitId: '1', name: 'Read', planned: 7, done: 4, doneBefore: 6, loggedDays: [1, 2] };
+const habit: InsightHabitModel = { habitId: '1', name: 'Read', text: 'A steady week.' };
 
 describe('InsightHabitsService', () => {
   let api: jasmine.SpyObj<AiCoachApi>;
